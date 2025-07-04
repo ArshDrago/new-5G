@@ -12,8 +12,8 @@ import ThemedDropdown from "@/components/ThemedDropdown";
 let socket: Socket;
 
 export default function SharedCoreView() {
-  const userIdSuffix = "001";
-  const imsi = `001010000000${userIdSuffix}`;
+  // const userIdSuffix = "001";
+  // const imsi = `001010000000${userIdSuffix}`;
 
   const [ueStatus, setUeStatus] = useState<"idle" | "starting" | "started" | "error">("idle");
   const [log, setLog] = useState("");
@@ -21,7 +21,7 @@ export default function SharedCoreView() {
 
   const [dnn, setDnn] = useState("oai");
   const [sst, setSst] = useState("1");
-  const [sd, setSd] = useState("ffffff");
+  const [sd, setSd] = useState("16777215");
 
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -37,8 +37,16 @@ export default function SharedCoreView() {
     setLog("");
 
     try {
-      const res = await fetch("http://localhost:5000/start_ue", {
+      const res = await fetch("http://127.0.0.1:5000/start_ue", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            dnn,
+            sst,
+            sd
+        })
       });
 
       const data = await res.json();
@@ -70,7 +78,7 @@ export default function SharedCoreView() {
   const pingInternet = async () => {
     if (!userId) return;
     try {
-      const res = await fetch(`http://localhost:5000/ping/${userId}`);
+      const res = await fetch(`http://127.0.0.1:5000/ping/${userId}`);
       const data = await res.json();
       setLog((prev) => prev + `\n[Ping Result]\n${data.ping_result}\n`);
     } catch {
@@ -84,8 +92,8 @@ export default function SharedCoreView() {
     
     
     <div className="p-6">
-      <h2 className="text-2xl font-semibold mb-2">Shared: gNB + 5G Core</h2>
-      <p className="mb-4 text-muted-foreground">
+      {/* <h2 className="text-2xl font-semibold mb-2">Shared: gNB + 5G Core</h2> */}
+      <p className="mb-4 text-xl text-muted-foreground">
         This testbed shares a 5G Core and gNB across all users. You can spawn your own UE below.
       </p>
 
@@ -93,8 +101,8 @@ export default function SharedCoreView() {
         <CardContent className="p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="space-y-1">
-              <h4 className="text-lg font-medium">UE - User Equipment</h4>
-              <p className="text-sm text-muted-foreground">IMSI: {imsi}</p>
+              <h4 className="text-xl font-medium">UE - User Equipment</h4>
+              <p className="text-lg text-muted-foreground">Start UE to obtain IMSI</p>
             </div>
             <div>
               <Badge
@@ -147,9 +155,9 @@ export default function SharedCoreView() {
               selected={sd}
               onChange={setSd}
               options={[
-                { value: "1", label: "0x000001" },
-                { value: "2", label: "0xFFFFFF" },
-                { value: "3", label: "0x010101" },
+                { value: "16777215", label: "16777215" },
+                { value: "1", label: "1" },
+                { value: "2", label: "2" }, 
               ]}
             />
 
@@ -168,7 +176,7 @@ export default function SharedCoreView() {
               )}
             </Button>
 
-            <Button onClick={pingInternet} variant="outline" disabled={!userId}>
+            <Button onClick={pingInternet} disabled={!userId}>
               Ping Internet
             </Button>
           </div>
