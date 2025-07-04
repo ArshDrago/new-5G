@@ -1,57 +1,90 @@
 "use client";
-import { useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
+import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
+import { io, Socket } from "socket.io-client";
+import ThemedDropdown from "@/components/ThemedDropdown";
+
+let socket: Socket;
 
 export default function SharedCoreView() {
-  const userIdSuffix = "123";
-  const imsi = `208950000000${userIdSuffix}`;
+  const userIdSuffix = "001";
+  const imsi = `001010000000${userIdSuffix}`;
 
   const [ueStatus, setUeStatus] = useState<"idle" | "starting" | "started" | "error">("idle");
   const [log, setLog] = useState("");
+  const [userId, setUserId] = useState<string | null>(null);
 
   const [dnn, setDnn] = useState("oai");
   const [sst, setSst] = useState("1");
-  const [sd, setSd] = useState("001");
+  const [sd, setSd] = useState("ffffff");
+
+  const logRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll logs
+  useEffect(() => {
+    if (logRef.current) {
+      logRef.current.scrollTop = logRef.current.scrollHeight;
+    }
+  }, [log]);
 
   const startUE = async () => {
     setUeStatus("starting");
     setLog("");
 
-    const payload = {
-      imsi,
-      dnn,
-      sst: parseInt(sst),
-      sd,
-    };
-
     try {
-      const res = await fetch("/api/start-ue", {
+      const res = await fetch("http://localhost:5000/start_ue", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
 
-      if (data.success) {
+      if (data.user_id) {
+        setUserId(data.user_id);
         setUeStatus("started");
-        setLog(data.message || "UE started successfully.");
+
+        // Connect WebSocket
+        socket = io("http://localhost:5000");
+        socket.emit("join", { user_id: data.user_id });
+
+        socket.on("log", (msg: { user_id: string; data: string }) => {
+          if (msg.user_id === data.user_id) {
+            setLog((prev) => prev + msg.data + "\n");
+          }
+        });
       } else {
         setUeStatus("error");
         setLog(data.message || "Failed to start UE.");
       }
     } catch (err) {
+      console.error(err);
       setUeStatus("error");
       setLog("Server error. Check backend.");
     }
   };
 
+  const pingInternet = async () => {
+    if (!userId) return;
+    try {
+      const res = await fetch(`http://localhost:5000/ping/${userId}`);
+      const data = await res.json();
+      setLog((prev) => prev + `\n[Ping Result]\n${data.ping_result}\n`);
+    } catch {
+      setLog((prev) => prev + "\nPing failed.\n");
+    }
+  };
+
   return (
+    <>
+    <Breadcrumb pageName="Shared: gNB + 5G Core"></Breadcrumb>
+    
+    
     <div className="p-6">
-      <h2 className="text-2xl font-semibold mb-2 text-white">Shared: gNB + 5G Core</h2>
+      <h2 className="text-2xl font-semibold mb-2">Shared: gNB + 5G Core</h2>
       <p className="mb-4 text-muted-foreground">
         This testbed shares a 5G Core and gNB across all users. You can spawn your own UE below.
       </p>
@@ -60,10 +93,9 @@ export default function SharedCoreView() {
         <CardContent className="p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="space-y-1">
-              <h4 className="text-lg font-medium">Your UE</h4>
+              <h4 className="text-lg font-medium">UE - User Equipment</h4>
               <p className="text-sm text-muted-foreground">IMSI: {imsi}</p>
             </div>
-
             <div>
               <Badge
                 variant={
@@ -86,68 +118,73 @@ export default function SharedCoreView() {
 
           {/* DNN + Slice Selection */}
           <div className="grid gap-3 md:grid-cols-3 mb-4">
-            <div>
-              <label className="text-sm font-medium">DNN</label>
-              <select
-                className="w-full border rounded px-3 py-2 bg-muted"
-                value={dnn}
-                onChange={(e) => setDnn(e.target.value)}
-              >
-                <option value="oai">oai</option>
-                <option value="internet">internet</option>
-                <option value="video">video</option>
-                <option value="iot">iot</option>
-              </select>
-            </div>
+            <ThemedDropdown
+              label="DNN"
+              selected={dnn}
+              onChange={setDnn}
+              options={[
+                { value: "oai", label: "oai" },
+                { value: "internet", label: "internet" },
+                { value: "video", label: "video" },
+                { value: "iot", label: "iot" },
+              ]}
+            />
 
-            {/* SST Dropdown */}
-            <div>
-              <label className="text-sm font-medium">SST</label>
-              <select
-                className="w-full border rounded px-3 py-2 bg-muted"
-                value={sst}
-                onChange={(e) => setSst(e.target.value)}
-              >
-                <option value="1">1 – eMBB</option>
-                <option value="2">2 – URLLC</option>
-                <option value="3">3 – mMTC</option>
-              </select>
-            </div>
+            <ThemedDropdown
+              label="SST"
+              selected={sst}
+              onChange={setSst}
+              options={[
+                { value: "1", label: "1 — eMBB" },
+                { value: "2", label: "2 — URLLC" },
+                { value: "3", label: "3 — mMTC" },
+              ]}
+            />
 
-            {/* SD Textbox */}
-            <div>
-              <label className="text-sm font-medium">SD</label>
-              <input
-                type="text"
-                maxLength={6}
-                className="w-full border rounded px-3 py-2 bg-muted"
-                value={sd}
-                onChange={(e) => setSd(e.target.value)}
-              />
-            </div>
+
+            <ThemedDropdown
+              label="SD"
+              selected={sd}
+              onChange={setSd}
+              options={[
+                { value: "1", label: "0x000001" },
+                { value: "2", label: "0xFFFFFF" },
+                { value: "3", label: "0x010101" },
+              ]}
+            />
+
+
           </div>
 
+          <div className="flex gap-3">
+            <Button onClick={startUE} disabled={ueStatus === "starting"}>
+              {ueStatus === "starting" ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  Starting UE...
+                </>
+              ) : (
+                "Start My UE"
+              )}
+            </Button>
 
-          {/* Start Button */}
-          <Button onClick={startUE} disabled={ueStatus === "starting"}>
-            {ueStatus === "starting" ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                Starting UE...
-              </>
-            ) : (
-              "Start My UE"
-            )}
-          </Button>
+            <Button onClick={pingInternet} variant="outline" disabled={!userId}>
+              Ping Internet
+            </Button>
+          </div>
 
           {/* Log Box */}
           {log && (
-            <div className="mt-4 p-3 rounded-md border text-sm bg-muted text-muted-foreground whitespace-pre-wrap">
+            <div
+              ref={logRef}
+              className="mt-4 p-3 h-64 overflow-auto rounded-md border text-sm bg-muted text-muted-foreground whitespace-pre-wrap"
+            >
               {log}
             </div>
           )}
         </CardContent>
       </Card>
     </div>
+    </>
   );
 }

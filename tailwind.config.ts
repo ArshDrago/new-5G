@@ -15,6 +15,15 @@ const config: Config = {
         "3xl": "2000px",
       },
       colors: {
+        background: "hsl(var(--background))",
+        foreground: "hsl(var(--foreground))",
+        border: "hsl(var(--border))",
+        muted: "hsl(var(--muted))",
+        accent: "hsl(var(--accent))",
+        "accent-foreground": "hsl(var(--accent-foreground))",
+        popover: "hsl(var(--popover))",
+        ring: "hsl(var(--ring))",
+
         current: "currentColor",
         transparent: "transparent",
         white: "#FFFFFF",
