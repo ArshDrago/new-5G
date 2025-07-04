@@ -14,12 +14,13 @@ import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: {
-    template: "%s | NextAdmin - Next.js Dashboard Kit",
-    default: "NextAdmin - Next.js Dashboard Kit",
+    template: "%s | 5G Testbed Simulator",
+    default: "5G Testbed Simulator",
   },
   description:
-    "Next.js admin dashboard toolkit with 200+ templates, UI components, and integrations for fast dashboard development.",
+    "Run and visualize your own 5G UE connection to a shared gNB and Core. Perfect for students, researchers, and developers—no 5G knowledge required.",
 };
+
 
 export default function RootLayout({ children }: PropsWithChildren) {
   return (
