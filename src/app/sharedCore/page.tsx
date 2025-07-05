@@ -17,6 +17,7 @@ export default function SharedCoreView() {
 
   const [ueStatus, setUeStatus] = useState<"idle" | "starting" | "started" | "error">("idle");
   const [log, setLog] = useState("");
+  const [pingLog, setPingLog] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
 
   const [dnn, setDnn] = useState("oai");
@@ -24,6 +25,7 @@ export default function SharedCoreView() {
   const [sd, setSd] = useState("16777215");
 
   const logRef = useRef<HTMLDivElement>(null);
+  const pingLogRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll logs
   useEffect(() => {
@@ -32,12 +34,16 @@ export default function SharedCoreView() {
     }
   }, [log]);
 
+  useEffect(() => {
+    console.log("UE State:", { ueStatus, log, userId, dnn, sst, sd });
+  }, [ueStatus, log, userId, dnn, sst, sd]);
+
   const startUE = async () => {
     setUeStatus("starting");
     setLog("");
 
     try {
-      const res = await fetch("http://127.0.0.1:5000/start_ue", {
+      const res = await fetch("/start_ue", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -80,9 +86,9 @@ export default function SharedCoreView() {
     try {
       const res = await fetch(`http://127.0.0.1:5000/ping/${userId}`);
       const data = await res.json();
-      setLog((prev) => prev + `\n[Ping Result]\n${data.ping_result}\n`);
+      setPingLog((prev) => prev + `${data.ping_result}\n`);
     } catch {
-      setLog((prev) => prev + "\nPing failed.\n");
+      setPingLog((prev) => prev + "Ping failed.\n");
     }
   };
 
@@ -132,8 +138,8 @@ export default function SharedCoreView() {
               onChange={setDnn}
               options={[
                 { value: "oai", label: "oai" },
-                { value: "internet", label: "internet" },
-                { value: "video", label: "video" },
+                { value: "openairinterface", label: "openairinterface" },
+                { value: "critical", label: "critical" },
                 { value: "iot", label: "iot" },
               ]}
             />
@@ -180,16 +186,27 @@ export default function SharedCoreView() {
               Ping Internet
             </Button>
           </div>
-
+          
           {/* Log Box */}
-          {log && (
-            <div
-              ref={logRef}
-              className="mt-4 p-3 h-64 overflow-auto rounded-md border text-sm bg-muted text-muted-foreground whitespace-pre-wrap"
-            >
-              {log}
-            </div>
-          )}
+          <div className="flex space-x-4 mt-4">
+            {log && (
+              <div
+                ref={logRef}
+                className="w-1/2 p-3 h-64 overflow-auto rounded-md border text-sm bg-muted text-muted-foreground whitespace-pre-wrap"
+              >
+                {log}
+              </div>
+            )}
+
+            {pingLog && (
+              <div
+                ref={pingLogRef}
+                className="w-1/2 p-3 h-64 overflow-auto rounded-md border text-xl bg-muted text-muted-foreground whitespace-pre-wrap"
+              >
+                {pingLog}
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>
