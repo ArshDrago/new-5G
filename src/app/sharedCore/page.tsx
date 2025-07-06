@@ -6,15 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
-import { io, Socket } from "socket.io-client";
 import ThemedDropdown from "@/components/ThemedDropdown";
 
-let socket: Socket;
-
 export default function SharedCoreView() {
-  // const userIdSuffix = "001";
-  // const imsi = `001010000000${userIdSuffix}`;
-
   const [ueStatus, setUeStatus] = useState<"idle" | "starting" | "started" | "error">("idle");
   const [log, setLog] = useState("");
   const [pingLog, setPingLog] = useState("");
@@ -24,10 +18,13 @@ export default function SharedCoreView() {
   const [sst, setSst] = useState("1");
   const [sd, setSd] = useState("16777215");
 
+  const [streamingLogs, setStreamingLogs] = useState(false);
+
   const logRef = useRef<HTMLDivElement>(null);
   const pingLogRef = useRef<HTMLDivElement>(null);
+  const eventSourceRef = useRef<EventSource | null>(null);
+  const logBufferRef = useRef(""); // 🔧 log buffer
 
-  // Auto-scroll logs
   useEffect(() => {
     if (logRef.current) {
       logRef.current.scrollTop = logRef.current.scrollHeight;
@@ -35,24 +32,49 @@ export default function SharedCoreView() {
   }, [log]);
 
   useEffect(() => {
-    console.log("UE State:", { ueStatus, log, userId, dnn, sst, sd });
-  }, [ueStatus, log, userId, dnn, sst, sd]);
+    if (pingLogRef.current) {
+      pingLogRef.current.scrollTop = pingLogRef.current.scrollHeight;
+    }
+  }, [pingLog]);
+
+  useEffect(() => {
+    if (!streamingLogs || !userId) return;
+
+    eventSourceRef.current = new EventSource(`http://localhost:5000/logs/${userId}`);
+
+    eventSourceRef.current.onmessage = (event) => {
+      logBufferRef.current += event.data;
+
+      if (event.data.includes("\n")) {
+        const lines = logBufferRef.current.split("\n");
+        logBufferRef.current = lines.pop() ?? ""; // Save incomplete line
+        setLog((prev) => prev + lines.join("\n") + "\n");
+      }
+    };
+
+    eventSourceRef.current.onerror = () => {
+      console.error("SSE error");
+      eventSourceRef.current?.close();
+      setStreamingLogs(false);
+    }; 
+
+    return () => {
+      eventSourceRef.current?.close();
+      eventSourceRef.current = null;
+    };
+  }, [streamingLogs, userId]);
 
   const startUE = async () => {
     setUeStatus("starting");
     setLog("");
+    setPingLog("");
+    setStreamingLogs(false);
 
     try {
       const res = await fetch("/start_ue", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-            dnn,
-            sst,
-            sd
-        })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dnn, sst, sd }),
       });
 
       const data = await res.json();
@@ -60,16 +82,6 @@ export default function SharedCoreView() {
       if (data.user_id) {
         setUserId(data.user_id);
         setUeStatus("started");
-
-        // Connect WebSocket
-        socket = io("http://localhost:5000");
-        socket.emit("join", { user_id: data.user_id });
-
-        socket.on("log", (msg: { user_id: string; data: string }) => {
-          if (msg.user_id === data.user_id) {
-            setLog((prev) => prev + msg.data + "\n");
-          }
-        });
       } else {
         setUeStatus("error");
         setLog(data.message || "Failed to start UE.");
@@ -86,31 +98,47 @@ export default function SharedCoreView() {
     try {
       const res = await fetch(`http://127.0.0.1:5000/ping/${userId}`);
       const data = await res.json();
-      setPingLog((prev) => prev + `${data.ping_result}\n`);
-    } catch {
-      setPingLog((prev) => prev + "Ping failed.\n");
+
+      if (data.error) {
+        setPingLog((prev) => prev + `Ping error: ${data.error}\n`);
+      } else {
+        setPingLog((prev) => prev + `${data.ping_result}\n`);
+      }
+    } catch (err) {
+      console.error(err);
+      setPingLog((prev) => prev + "Ping failed (network error).\n");
+    }
+  };
+
+  const toggleLogStreaming = () => {
+    if (!userId) return;
+    if (streamingLogs) {
+      eventSourceRef.current?.close();
+      eventSourceRef.current = null;
+      setStreamingLogs(false);
+    } else {
+      setLog(""); // Reset log on new stream
+      logBufferRef.current = ""; // 🔧 clear log buffer
+      setStreamingLogs(true);
     }
   };
 
   return (
     <>
-    <Breadcrumb pageName="Shared: gNB + 5G Core"></Breadcrumb>
-    
-    
-    <div className="p-6">
-      {/* <h2 className="text-2xl font-semibold mb-2">Shared: gNB + 5G Core</h2> */}
-      <p className="mb-4 text-xl text-muted-foreground">
-        This testbed shares a 5G Core and gNB across all users. You can spawn your own UE below.
-      </p>
+      <Breadcrumb pageName="Shared: gNB + 5G Core" />
 
-      <Card className="bg-background border mb-4">
-        <CardContent className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="space-y-1">
-              <h4 className="text-xl font-medium">UE - User Equipment</h4>
-              <p className="text-lg text-muted-foreground">Start UE to obtain IMSI</p>
-            </div>
-            <div>
+      <div className="p-6">
+        <p className="mb-4 text-xl text-muted-foreground">
+          This testbed shares a 5G Core and gNB across all users. You can spawn your own UE below.
+        </p>
+
+        <Card className="bg-background border mb-4">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="space-y-1">
+                <h4 className="text-xl font-medium">UE - User Equipment</h4>
+                <p className="text-lg text-muted-foreground">Start UE to obtain IMSI</p>
+              </div>
               <Badge
                 variant={
                   ueStatus === "started"
@@ -128,88 +156,82 @@ export default function SharedCoreView() {
                 {ueStatus === "idle" && "Not Started"}
               </Badge>
             </div>
-          </div>
 
-          {/* DNN + Slice Selection */}
-          <div className="grid gap-3 md:grid-cols-3 mb-4">
-            <ThemedDropdown
-              label="DNN"
-              selected={dnn}
-              onChange={setDnn}
-              options={[
-                { value: "oai", label: "oai" },
-                { value: "openairinterface", label: "openairinterface" },
-                { value: "critical", label: "critical" },
-                { value: "iot", label: "iot" },
-              ]}
-            />
+            {/* DNN + Slice Selection */}
+            <div className="grid gap-3 md:grid-cols-3 mb-4">
+              <ThemedDropdown
+                label="DNN"
+                selected={dnn}
+                onChange={setDnn}
+                options={[
+                  { value: "oai", label: "oai" },
+                  { value: "openairinterface", label: "openairinterface" },
+                  { value: "critical", label: "critical" },
+                  { value: "iot", label: "iot" },
+                ]}
+              />
+              <ThemedDropdown
+                label="SST"
+                selected={sst}
+                onChange={setSst}
+                options={[
+                  { value: "1", label: "1 — eMBB" },
+                  { value: "2", label: "2 — URLLC" },
+                  { value: "3", label: "3 — mMTC" },
+                ]}
+              />
+              <ThemedDropdown
+                label="SD"
+                selected={sd}
+                onChange={setSd}
+                options={[
+                  { value: "16777215", label: "16777215" },
+                  { value: "1", label: "1" },
+                  { value: "2", label: "2" },
+                ]}
+              />
+            </div>
 
-            <ThemedDropdown
-              label="SST"
-              selected={sst}
-              onChange={setSst}
-              options={[
-                { value: "1", label: "1 — eMBB" },
-                { value: "2", label: "2 — URLLC" },
-                { value: "3", label: "3 — mMTC" },
-              ]}
-            />
+            <div className="flex gap-3 mb-4">
+              <Button onClick={startUE} disabled={ueStatus === "starting"}>
+                {ueStatus === "starting" ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    Starting UE...
+                  </>
+                ) : (
+                  "Start My UE"
+                )}
+              </Button>
 
+              <Button onClick={pingInternet} disabled={!userId}>
+                Ping Internet
+              </Button>
 
-            <ThemedDropdown
-              label="SD"
-              selected={sd}
-              onChange={setSd}
-              options={[
-                { value: "16777215", label: "16777215" },
-                { value: "1", label: "1" },
-                { value: "2", label: "2" }, 
-              ]}
-            />
+              <Button onClick={toggleLogStreaming} disabled={!userId || ueStatus !== "started"}>
+                {streamingLogs ? "Stop Logs" : "Show Logs"}
+              </Button>
+            </div>
 
-
-          </div>
-
-          <div className="flex gap-3">
-            <Button onClick={startUE} disabled={ueStatus === "starting"}>
-              {ueStatus === "starting" ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  Starting UE...
-                </>
-              ) : (
-                "Start My UE"
-              )}
-            </Button>
-
-            <Button onClick={pingInternet} disabled={!userId}>
-              Ping Internet
-            </Button>
-          </div>
-          
-          {/* Log Box */}
-          <div className="flex space-x-4 mt-4">
-            {log && (
+            {/* Logs */}
+            <div className="flex space-x-4 mt-4">
               <div
                 ref={logRef}
                 className="w-1/2 p-3 h-64 overflow-auto rounded-md border text-sm bg-muted text-muted-foreground whitespace-pre-wrap"
               >
-                {log}
+                {log || "Logs will appear here..."}
               </div>
-            )}
 
-            {pingLog && (
               <div
                 ref={pingLogRef}
-                className="w-1/2 p-3 h-64 overflow-auto rounded-md border text-xl bg-muted text-muted-foreground whitespace-pre-wrap"
+                className="w-1/2 p-3 h-64 overflow-auto rounded-md border text-sm bg-muted text-muted-foreground whitespace-pre-wrap"
               >
-                {pingLog}
+                {pingLog || "Ping results will appear here..."}
               </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </>
   );
 }
