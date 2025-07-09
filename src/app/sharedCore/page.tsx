@@ -18,12 +18,13 @@ export default function SharedCoreView() {
   const [sst, setSst] = useState("1");
   const [sd, setSd] = useState("16777215");
 
+  const [streamingLogs, setStreamingLogs] = useState(false);
+
   const logRef = useRef<HTMLDivElement>(null);
   const pingLogRef = useRef<HTMLDivElement>(null);
   const eventSourceRef = useRef<EventSource | null>(null);
-  const logBufferRef = useRef("");
+  const logBufferRef = useRef(""); // 🔧 log buffer
 
-  // Scroll logs
   useEffect(() => {
     if (logRef.current) {
       logRef.current.scrollTop = logRef.current.scrollHeight;
@@ -36,37 +37,38 @@ export default function SharedCoreView() {
     }
   }, [pingLog]);
 
-  // Automatically start log streaming when UE is connected
   useEffect(() => {
-    if (ueStatus !== "started" || !userId) return;
-
-    setLog("");
-    logBufferRef.current = "";
+    if (!streamingLogs || !userId) return;
 
     eventSourceRef.current = new EventSource(`http://localhost:5000/logs/${userId}`);
 
     eventSourceRef.current.onmessage = (event) => {
       logBufferRef.current += event.data;
-      // Log data may contain multiple lines, so we split and handle them
-      console.log("Received log data:", event.data);
-      setLog((prev) => prev + event.data + "\n");
+
+      if (event.data.includes("\n")) {
+        const lines = logBufferRef.current.split("\n");
+        logBufferRef.current = lines.pop() ?? ""; // Save incomplete line
+        setLog((prev) => prev + lines.join("\n") + "\n");
+      }
     };
 
     eventSourceRef.current.onerror = () => {
       console.error("SSE error");
       eventSourceRef.current?.close();
-    };
+      setStreamingLogs(false);
+    }; 
 
     return () => {
       eventSourceRef.current?.close();
       eventSourceRef.current = null;
     };
-  }, [ueStatus, userId]);
+  }, [streamingLogs, userId]);
 
   const startUE = async () => {
     setUeStatus("starting");
     setLog("");
     setPingLog("");
+    setStreamingLogs(false);
 
     try {
       const res = await fetch("/start_ue", {
@@ -105,6 +107,19 @@ export default function SharedCoreView() {
     } catch (err) {
       console.error(err);
       setPingLog((prev) => prev + "Ping failed (network error).\n");
+    }
+  };
+
+  const toggleLogStreaming = () => {
+    if (!userId) return;
+    if (streamingLogs) {
+      eventSourceRef.current?.close();
+      eventSourceRef.current = null;
+      setStreamingLogs(false);
+    } else {
+      setLog(""); // Reset log on new stream
+      logBufferRef.current = ""; // 🔧 clear log buffer
+      setStreamingLogs(true);
     }
   };
 
@@ -191,6 +206,10 @@ export default function SharedCoreView() {
 
               <Button onClick={pingInternet} disabled={!userId}>
                 Ping Internet
+              </Button>
+
+              <Button onClick={toggleLogStreaming} disabled={!userId || ueStatus !== "started"}>
+                {streamingLogs ? "Stop Logs" : "Show Logs"}
               </Button>
             </div>
 
