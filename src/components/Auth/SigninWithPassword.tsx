@@ -3,10 +3,12 @@ import { EmailIcon, PasswordIcon } from "@/assets/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import Link from "next/link";
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import InputGroup from "../Input";
 
 export default function SigninWithPassword() {
   const { setSignedIn } = useAuth();
+  const router = useRouter();
   const [data, setData] = useState({
     email: process.env.NEXT_PUBLIC_DEMO_USER_MAIL || "",
     password: process.env.NEXT_PUBLIC_DEMO_USER_PASS || "",
@@ -31,6 +33,7 @@ export default function SigninWithPassword() {
     setTimeout(() => {
       setLoading(false);
       setSignedIn(true);
+      router.push("/ran-config");
     }, 1000);
   };
 

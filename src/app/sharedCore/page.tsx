@@ -26,10 +26,12 @@ export default function SharedCoreView() {
   const [sst, setSst] = useState("1");
   const [sd, setSd] = useState("16777215");
 
+  const [streamingLogs, setStreamingLogs] = useState(false);
+
   const logRef = useRef<HTMLDivElement>(null);
   const pingLogRef = useRef<HTMLDivElement>(null);
   const eventSourceRef = useRef<EventSource | null>(null);
-  const logBufferRef = useRef("");
+  const logBufferRef = useRef(""); // 🔧 log buffer
 
   useEffect(() => {
     if (logRef.current) {
@@ -44,10 +46,7 @@ export default function SharedCoreView() {
   }, [pingLog]);
 
   useEffect(() => {
-    if (ueStatus !== "started" || !userId) return;
-
-    setLog("");
-    logBufferRef.current = "";
+    if (!streamingLogs || !userId) return;
 
     eventSourceRef.current = new EventSource(`http://localhost:5000/logs/${userId}`);
 
@@ -59,18 +58,20 @@ export default function SharedCoreView() {
     eventSourceRef.current.onerror = () => {
       console.error("SSE error");
       eventSourceRef.current?.close();
-    };
+      setStreamingLogs(false);
+    }; 
 
     return () => {
       eventSourceRef.current?.close();
       eventSourceRef.current = null;
     };
-  }, [ueStatus, userId]);
+  }, [streamingLogs, userId]);
 
   const startUE = async () => {
     setUeStatus("starting");
     setLog("");
     setPingLog("");
+    setStreamingLogs(false);
 
     try {
       const res = await fetch("/start_ue", {

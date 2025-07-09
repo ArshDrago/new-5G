@@ -12,7 +12,6 @@ import { Header } from "@/components/Layouts/header";
 import NextTopLoader from "nextjs-toploader";
 import { type PropsWithChildren } from "react";
 import { Providers } from "./providers";
-import Signin from "@/components/Auth/Signin";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 
 function AppLayout({ children }: PropsWithChildren) {
@@ -33,11 +32,7 @@ function AppLayout({ children }: PropsWithChildren) {
           </div>
         </div>
       ) : (
-        <div className="flex items-center justify-center h-screen">
-          <div className="w-full max-w-md p-4">
-            <Signin />
-          </div>
-        </div>
+        <div className="w-full">{children}</div>
       )}
     </>
   );
