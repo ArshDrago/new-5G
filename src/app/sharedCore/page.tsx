@@ -69,9 +69,9 @@ export default function SharedCoreView() {
 
   const startUE = async () => {
     setUeStatus("starting");
-    setLog("");
+    setLog(""); 
     setPingLog("");
-    setStreamingLogs(false);
+    setStreamingLogs(true);
 
     try {
       const res = await fetch("/start_ue", {
@@ -81,7 +81,7 @@ export default function SharedCoreView() {
       });
 
       const data = await res.json();
-
+      console.log("Start UE response:", data);
       if (data.user_id) {
         setUserId(data.user_id);
         setUeStatus("started");
@@ -93,6 +93,31 @@ export default function SharedCoreView() {
       console.error(err);
       setUeStatus("error");
       setLog("Server error. Check backend.");
+    }
+  };
+
+  const stopUE = async () => {
+    if (!userId) return;
+
+    try {
+      eventSourceRef.current?.close();
+      const res = await fetch(`http://localhost:5000/stop_ue/${userId}`, {
+        method: "POST",
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        setUeStatus("idle");
+        setUserId(null);
+        setLog((prev) => prev + "🛑 UE stopped successfully.\n");
+        setStreamingLogs(false);
+      } else {
+        throw new Error(data.error || "Failed to stop UE");
+      }
+    } catch (err) {
+      console.error(err);
+      setLog((prev) => prev + "❌ Error stopping UE.\n");
     }
   };
 
@@ -169,17 +194,6 @@ export default function SharedCoreView() {
             {/* DNN + Slice Selection */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <ThemedDropdown
-                label="DNN"
-                selected={dnn}
-                onChange={setDnn}
-                options={[
-                  { value: "oai", label: "oai" },
-                  { value: "openairinterface", label: "openairinterface" },
-                  { value: "critical", label: "critical" },
-                  { value: "iot", label: "iot" },
-                ]}
-              />
-              <ThemedDropdown
                 label="SST"
                 selected={sst}
                 onChange={setSst}
@@ -199,20 +213,42 @@ export default function SharedCoreView() {
                   { value: "2", label: "2" },
                 ]}
               />
+              <ThemedDropdown
+                label="DNN"
+                selected={dnn}
+                onChange={setDnn}
+                options={[
+                  { value: "oai", label: "oai" },
+                  { value: "openairinterface", label: "openairinterface" },
+                  { value: "critical", label: "critical" },
+                  { value: "iot", label: "iot" },
+                ]}
+              />
             </div>
 
             {/* Button Controls */}
             <div className="flex flex-wrap gap-3">
-              <Button onClick={startUE} disabled={ueStatus === "starting"}>
-                {ueStatus === "starting" ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    Starting UE...
-                  </>
-                ) : (
-                  "Start My UE"
-                )}
-              </Button>
+              {ueStatus === "started" ? (
+                <Button
+                  variant="destructive"
+                  onClick={stopUE}
+                  disabled={!userId}
+                >
+                  <Loader2 className="w-4 h-4 mr-2" />
+                  Stop UE
+                </Button>
+              ) : (
+                <Button onClick={startUE} disabled={ueStatus === "starting"}>
+                  {ueStatus === "starting" ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                      Starting UE...
+                    </>
+                  ) : (
+                    "Start My UE"
+                  )}
+                </Button>
+              )}
 
               <Button onClick={pingInternet} disabled={!userId}>
                 <Globe2Icon className="w-4 h-4 mr-2" />

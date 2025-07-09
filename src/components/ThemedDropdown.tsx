@@ -1,74 +1,76 @@
-  "use client";
+"use client";
 
-  import { Listbox } from "@headlessui/react";
-  import { CheckIcon, ChevronsDownIcon } from "lucide-react";
+import { Listbox } from "@headlessui/react";
+import { CheckIcon, ChevronsDownIcon } from "lucide-react";
 
-  interface Option {
-    value: string;
-    label: string;
-  }
+interface Option {
+  value: string;
+  label: string;
+}
 
-  interface ThemedDropdownProps {
-    label: string;
-    options: Option[];
-    selected: string;
-    onChange: (value: string) => void;
-  }
+interface ThemedDropdownProps {
+  label: string;
+  options: Option[];
+  selected: string;
+  onChange: (value: string) => void;
+}
 
-  export default function ThemedDropdown({
-    label,
-    options,
-    selected,
-    onChange,
-  }: ThemedDropdownProps) {
-    const selectedOption = options.find((opt) => opt.value === selected) || options[0];
+export default function ThemedDropdown({
+  label,
+  options,
+  selected,
+  onChange,
+}: ThemedDropdownProps) {
+  const selectedOption = options.find((opt) => opt.value === selected) || options[0];
 
-    return (
-      <div className="w-full mt-3">
-        <Listbox value={selected} onChange={onChange}>
-          {/* <Listbox.Label className="text-l font-medium text-foreground">{label}</Listbox.Label> */}
+  return (
+    <div className="w-full mt-3">
+      <Listbox value={selected} onChange={onChange}>
+        <div className="relative mt-1 z-10 isolate">
+          {/* Label */}
+          <Listbox.Label className="text-base font-medium text-foreground">{label}</Listbox.Label>
 
-          <div className="relative mt-1 z-10 isolate">
-            {/* Trigger */}
-            <Listbox.Label className="text-base font-medium text-foreground">{label}</Listbox.Label>
+          {/* Trigger Button */}
+          <Listbox.Button className="relative w-full mt-2 cursor-default rounded-md bg-muted py-3 pl-5 pr-12 text-left shadow-sm border border-border text-lg text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+            <span className="block truncate">{selectedOption.label}</span>
+            <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+              <ChevronsDownIcon className="h-5 w-5 text-muted-foreground" />
+            </span>
+          </Listbox.Button>
 
-            <Listbox.Button className="relative w-full mt-2 cursor-default rounded-md bg-muted py-3 pl-5 pr-12 text-left shadow-sm border border-border text-lg text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-              <span className="block truncate">{selectedOption.label}</span>
-              <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                <ChevronsDownIcon className="h-5 w-5 text-muted-foreground" />
-              </span>
-            </Listbox.Button>
-
-            <Listbox.Options
-              className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md bg-popover py-2 text-xl shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none"
-            >
-              {options.map((option) => (
-                <Listbox.Option
-                  key={option.value}
-                  value={option.value}
-                  className={({ active }) =>
-                    `relative cursor-default select-none py-3 pl-12 pr-4 ${
-                      active ? "bg-accent text-accent-foreground" : "text-foreground"
-                    }`
-                  }
-                >
-                  {({ selected }) => (
-                    <>
-                      <span className={`block truncate ${selected ? "font-semibold" : "font-normal"}`}>
-                        {option.label}
+          {/* Dropdown Options - Themed Background */}
+          <Listbox.Options
+            className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none 
+            bg-popover text-foreground text-xl
+            dark:bg-gray-800 dark:text-white dark:ring-gray-700"
+          >
+            {options.map((option) => (
+              <Listbox.Option
+                key={option.value}
+                value={option.value}
+                className={({ active }) =>
+                  `relative cursor-default select-none py-3 pl-12 pr-4 transition-colors duration-150 ease-in-out ${
+                    active ? "bg-accent text-accent-foreground" : "bg-transparent"
+                  }`
+                }
+              >
+                {({ selected }) => (
+                  <>
+                    <span className={`block truncate ${selected ? "font-semibold" : "font-normal"}`}>
+                      {option.label}
+                    </span>
+                    {selected && (
+                      <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-green-500">
+                        <CheckIcon className="h-5 w-5" />
                       </span>
-                      {selected && (
-                        <span className="absolute inset-y-0 left-0 flex items-center pl-4 text-green-500">
-                          <CheckIcon className="h-5 w-5" />
-                        </span>
-                      )}
-                    </>
-                  )}
-                </Listbox.Option>
-              ))}
-            </Listbox.Options>
-          </div>
-        </Listbox>
-      </div>
-    );
-  }
+                    )}
+                  </>
+                )}
+              </Listbox.Option>
+            ))}
+          </Listbox.Options>
+        </div>
+      </Listbox>
+    </div>
+  );
+}
