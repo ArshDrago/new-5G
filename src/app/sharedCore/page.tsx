@@ -21,7 +21,9 @@ export default function SharedCoreView() {
   const [showLog, setShowLog] = useState(true);
   const [showPing, setShowPing] = useState(true);
 
-
+  const [showDownloadLog, setShowDownloadLog] = useState(true); // or false by default
+  const [downloadLog, setDownloadLog] = useState(""); // separate from general log
+  
   const [dnn, setDnn] = useState("oai");
   const [sst, setSst] = useState("1");
   const [sd, setSd] = useState("16777215");
@@ -30,6 +32,7 @@ export default function SharedCoreView() {
 
   const logRef = useRef<HTMLDivElement>(null);
   const pingLogRef = useRef<HTMLDivElement>(null);
+  const downloadLogRef = useRef<HTMLDivElement>(null); // for download logs
   const eventSourceRef = useRef<EventSource | null>(null);
   const logBufferRef = useRef(""); // 🔧 log buffer
 
@@ -44,6 +47,12 @@ export default function SharedCoreView() {
       pingLogRef.current.scrollTop = pingLogRef.current.scrollHeight;
     }
   }, [pingLog]);
+
+  useEffect(() => {
+    if (showDownloadLog && downloadLogRef.current) {
+      downloadLogRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [showDownloadLog, downloadLog]);
 
   useEffect(() => {
     if (!streamingLogs || !userId) return;
@@ -120,6 +129,7 @@ export default function SharedCoreView() {
       setLog((prev) => prev + "❌ Error stopping UE.\n");
     }
   };
+  
 
   const pingInternet = async () => {
     if (!userId) return;
@@ -140,21 +150,30 @@ export default function SharedCoreView() {
 
   const downloadFile = async () => {
     if (!userId) return;
-    try {
-      const res = await fetch(`/download_file/${userId}`);
-      const data = await res.json();
-      if (data.status === "started") {
-        setLog((prev) => prev + "▶️ Started file download via UE\n");
+    setDownloadLog(""); // Clear previous logs
+    setShowLog(false); // Hide general log box
+    setShowPing(false); // Hide ping log box
+    setDownloadLog((prev) => prev + "▶️ Starting download via UE...\n");
+
+    const evtSource = new EventSource(`/download_file/${userId}`);
+    evtSource.onmessage = (event) => {
+      if (event.data === "__DOWNLOAD_DONE__") {
+        evtSource.close();
+        return;
       }
-    } catch (err) {
-      console.error(err);
-      setLog((prev) => prev + "❌ Error starting file download\n");
-    }
+      setDownloadLog((prev) => prev + event.data + "\n");
+    };
+    evtSource.onerror = () => {
+      evtSource.close();
+      setDownloadLog((prev) => prev + "❌ Download failed or stopped.\n");
+    };
+    
   };
+
 
   const viewPcap = () => {
     if (!userId) return;
-    window.open(`/get_pcap/${userId}`, "_blank");
+    window.open(`/packetcapture/${userId}`, "_blank");
   };
 
   return (
@@ -314,12 +333,12 @@ export default function SharedCoreView() {
             {pingLog && (
               <div className="w-full border rounded-lg bg-muted text-muted-foreground">
                 <div className="flex items-center justify-between p-2 border-b">
-                  <h4 className="text-sm font-semibold">Ping Results</h4>
+                  <h4 className="text-base font-semibold">Ping Results</h4>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => setShowPing(!showPing)}
-                    className="text-xs"
+                    className="text-base"
                   >
                     {showPing ? (
                       <>
@@ -343,6 +362,40 @@ export default function SharedCoreView() {
                   </div>
                 )}
                 
+              </div>
+            )}
+            {/* ===== DOWNLOAD FILE LOG BOX ===== */}
+            {downloadLog && (
+              <div className="w-full border rounded-lg bg-muted text-muted-foreground">
+                <div className="flex items-center justify-between p-2 border-b">
+                  <h4 className="text-base font-semibold">Download File Logs</h4>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowDownloadLog(!showDownloadLog)}
+                    className="text-base"
+                  >
+                    {showDownloadLog ? (
+                      <>
+                        <ChevronUp className="w-4 h-4 mr-1" />
+                        Collapse
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="w-4 h-4 mr-1" />
+                        Expand
+                      </>
+                    )}
+                  </Button>
+                </div>
+                {showDownloadLog && (
+                  <div
+                    ref={downloadLogRef} // or create a new ref if needed
+                    className="p-4 h-64 overflow-auto text-lg whitespace-pre-wrap"
+                  >
+                    {downloadLog}
+                  </div>
+                )}
               </div>
             )}
           </div>
