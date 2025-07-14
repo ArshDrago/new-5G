@@ -8,14 +8,15 @@ import { Loader2, DownloadIcon, FileSearchIcon, Globe2Icon } from "lucide-react"
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import ThemedDropdown from "@/components/ThemedDropdown";
 import { ChevronDown, ChevronUp } from "lucide-react"; // at top
-
+import { useMemo } from "react";
 
 export default function SharedCoreView() {
   const [ueStatus, setUeStatus] = useState<"idle" | "starting" | "started" | "error">("idle");
   const [log, setLog] = useState("");
   const [pingLog, setPingLog] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
-
+  const [ueIp, setUeIp] = useState<string | null>(null);
+  const [tunInterface, setTunInterface] = useState<string | null>(null);
 
   // Inside the component:
   const [showLog, setShowLog] = useState(true);
@@ -35,12 +36,21 @@ export default function SharedCoreView() {
   const downloadLogRef = useRef<HTMLDivElement>(null); // for download logs
   const eventSourceRef = useRef<EventSource | null>(null);
   const logBufferRef = useRef(""); // 🔧 log buffer
+  const [supi, setSupi] = useState<string | null>(null);
 
   useEffect(() => {
     if (logRef.current) {
       logRef.current.scrollTop = logRef.current.scrollHeight;
     }
   }, [log]);
+
+  useEffect(() => {
+    const validValues = dnnOptions.map((opt) => opt.value);
+    if (!validValues.includes(dnn)) {
+      setDnn(dnnOptions[0]?.value || "");
+    }
+  }, [sst]);
+
 
   useEffect(() => {
     if (pingLogRef.current) {
@@ -76,10 +86,31 @@ export default function SharedCoreView() {
     };
   }, [streamingLogs, userId]);
 
+  const dnnOptions = useMemo(() => {
+    if (sst === "1") {
+      return [
+        { value: "oai", label: "oai" },
+        { value: "openairinterface", label: "openairinterface" },
+        { value: "default", label: "default" },
+
+      ];
+    } else if (sst === "2") {
+      return [{ value: "critical", label: "critical" }];
+    } else if (sst === "3") {
+      return [{ value: "massive-iot", label: "massive-iot" }];
+    }
+    return [];
+  }, [sst]);
+
   const startUE = async () => {
     setUeStatus("starting");
-    setLog(""); 
+    setLog("");
     setPingLog("");
+    setDownloadLog(""); 
+    setUserId(null);
+    setSupi(null);
+    setUeIp(null);
+    setTunInterface(null);
     setStreamingLogs(true);
 
     try {
@@ -88,12 +119,31 @@ export default function SharedCoreView() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dnn, sst, sd }),
       });
-
       const data = await res.json();
       console.log("Start UE response:", data);
+
       if (data.user_id) {
         setUserId(data.user_id);
         setUeStatus("started");
+
+        if (data.supi) {
+          setSupi(data.supi);
+        }
+
+        // ⏳ Wait for 5 seconds before fetching UE info
+        setTimeout(async () => {
+          const infoRes = await fetch(`http://localhost:5000/ue_info/${data.user_id}`);
+          const infoData = await infoRes.json();
+
+          if (infoRes.ok) {
+            setUeIp(infoData.ue_ip);
+            setTunInterface(infoData.tun_interface);
+          } else {
+            console.error("Failed to fetch UE info:", infoData.error);
+            setLog((prev) => prev + "[INFO] UE details not available yet.\n");
+          }
+        }, 5000); // 👈 5-second delay
+
       } else {
         setUeStatus("error");
         setLog(data.message || "Failed to start UE.");
@@ -104,7 +154,6 @@ export default function SharedCoreView() {
       setLog("Server error. Check backend.");
     }
   };
-
   const stopUE = async () => {
     if (!userId) return;
 
@@ -190,24 +239,55 @@ export default function SharedCoreView() {
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
               <div>
                 <h4 className="text-xl font-semibold">UE - User Equipment</h4>
-                <p className="text-muted-foreground">Start UE, ping internet, and download files via 5G</p>
+                {supi && (
+                  <div className="mt-2">
+                    {/* <Badge variant="secondary" className="text-lg rounded-xl px-4 py-2"> */}
+                      <h4 className="text-xl font-semibold text-green">SUPI: {supi}</h4>
+                    {/* </Badge> */}
+                  </div>
+                )}
               </div>
-              <Badge
-                variant={
-                  ueStatus === "started"
-                    ? "success"
-                    : ueStatus === "starting"
-                    ? "secondary"
-                    : ueStatus === "error"
-                    ? "destructive"
-                    : "outline"
-                }
-              >
-                {ueStatus === "started" && "Connected"}
-                {ueStatus === "starting" && "Starting..."}
-                {ueStatus === "error" && "Error"}
-                {ueStatus === "idle" && "Not Started"}
-              </Badge>
+              <div className="flex flex-col items-start">
+                <div className="flex flex-wrap items-center justify-between gap-6 w-full mt-4">
+                  {/* UE IP & Tunnel Info */}
+                  <div className="flex flex-col space-y-1">
+                    {/* UE IP */}
+                    {ueIp && (
+                      <div className="text-sm text-muted-foreground">
+                        UE IP:{" "}
+                        <span className="font-mono font-semibold">{ueIp}</span>
+                      </div>
+                    )}
+
+                    {/* Tunnel Interface */}
+                    {tunInterface && (
+                      <div className="text-sm text-muted-foreground">
+                        TUN:{" "}
+                        <span className="font-mono font-semibold">{tunInterface}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Status Badge */}
+                  <Badge
+                    className="text-lg rounded-xl px-4 py-2 min-w-[120px] text-center"
+                    variant={
+                      ueStatus === "started"
+                        ? "success"
+                        : ueStatus === "starting"
+                        ? "secondary"
+                        : ueStatus === "error"
+                        ? "destructive"
+                        : "outline"
+                    }
+                  >
+                    {ueStatus === "started" && "Connected"}
+                    {ueStatus === "starting" && "Starting..."}
+                    {ueStatus === "error" && "Error"}
+                    {ueStatus === "idle" && "Not Started"}
+                  </Badge>
+                </div>
+              </div>
             </div>
 
             {/* DNN + Slice Selection */}
@@ -227,21 +307,15 @@ export default function SharedCoreView() {
                 selected={sd}
                 onChange={setSd}
                 options={[
-                  { value: "16777215", label: "16777215" },
-                  { value: "1", label: "1" },
-                  { value: "2", label: "2" },
+                  // { value: "1", label: "0x000001" },
+                  { value: "16777215", label: "0xFFFFFF" },
                 ]}
               />
               <ThemedDropdown
                 label="DNN"
                 selected={dnn}
                 onChange={setDnn}
-                options={[
-                  { value: "oai", label: "oai" },
-                  { value: "openairinterface", label: "openairinterface" },
-                  { value: "critical", label: "critical" },
-                  { value: "iot", label: "iot" },
-                ]}
+                options={dnnOptions}
               />
             </div>
 

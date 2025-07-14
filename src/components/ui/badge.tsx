@@ -8,7 +8,7 @@ interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 export function Badge({ children, variant = "outline", className = "", ...props }: BadgeProps) {
-  const base = "inline-block text-xs px-2 py-0.5 rounded font-medium";
+  const base = "inline-block text-base px-2 py-0.5 rounded font-medium";
 
   const variantClasses: Record<BadgeVariant, string> = {
     success: "bg-green-600 text-white",
