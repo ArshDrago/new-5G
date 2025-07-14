@@ -133,14 +133,20 @@ export default function UERANSIMPage() {
     <div className="bg-gray-1 dark:bg-[#020d1a] p-6">
       <div className="mx-auto max-w-7xl">
         {/* Header */}
-        <div className="mb-6 flex items-center justify-between">
+        <div
+          className={`mb-6 flex items-center justify-between rounded-lg p-4 ${
+            coreStatus === "running"
+              ? "bg-green-600 text-white"
+              : "bg-red-600 text-white"
+          }`}
+        >
           <div>
-            <h1 className="text-heading-3 font-bold text-dark dark:text-white">
+            <h1 className="text-heading-3 font-bold text-white">
               OAI 5G Core
             </h1>
-            <p className="text-dark-5 dark:text-dark-6 mt-2">
+            <p className="text-white mt-2">
               RAN Type:{" "}
-              <span className="text-xl font-bold text-primary">
+              <span className="text-xl font-bold">
                 {ranType.toUpperCase()}
               </span>
             </p>
@@ -148,38 +154,38 @@ export default function UERANSIMPage() {
 
           <div className="flex items-center gap-4">
             <div
-              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
+              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-lg font-medium ${
                 coreStatus === "running"
-                  ? "bg-green-light-7 text-green-DEFAULT"
+                  ? "bg-green-800 text-white"
                   : coreStatus === "starting" || coreStatus === "stopping"
-                    ? "bg-yellow-light-4 text-yellow-dark-2"
-                    : "bg-gray-2 text-dark-5"
+                  ? "bg-yellow-500 text-white"
+                  : "bg-red-800 text-white"
               }`}
             >
               <div
                 className={`h-2 w-2 rounded-full ${
                   coreStatus === "running"
-                    ? "bg-green-DEFAULT animate-pulse"
+                    ? "bg-white animate-pulse"
                     : coreStatus === "starting" || coreStatus === "stopping"
-                      ? "bg-yellow-dark-2 animate-pulse"
-                      : "bg-dark-5"
+                    ? "bg-white animate-pulse"
+                    : "bg-white"
                 }`}
               ></div>
               {coreStatus === "running"
                 ? "Running"
                 : coreStatus === "starting"
-                  ? "Starting..."
-                  : coreStatus === "stopping"
-                    ? "Stopping..."
-                    : "Stopped"}
+                ? "Starting..."
+                : coreStatus === "stopping"
+                ? "Stopping..."
+                : "Stopped"}
             </div>
 
             {coreStatus === "stopped" && (
               <button
                 onClick={startCore}
-                className="inline-flex items-center rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:bg-primary/90 hover:shadow-xl"
+                className="inline-flex items-center rounded-lg bg-green-500 px-6 py-3 text-lg font-semibold text-white shadow-lg transition-all duration-200 hover:bg-green-400 hover:shadow-xl"
               >
-                <svg
+                {/* <svg
                   className="mr-2 h-4 w-4"
                   fill="none"
                   stroke="currentColor"
@@ -191,7 +197,7 @@ export default function UERANSIMPage() {
                     strokeWidth={2}
                     d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1m4 0h1m-6 4h1m4 0h1"
                   />
-                </svg>
+                </svg> */}
                 Start Core
               </button>
             )}
@@ -199,7 +205,7 @@ export default function UERANSIMPage() {
             {coreStatus === "running" && (
               <button
                 onClick={stopCore}
-                className="inline-flex items-center rounded-lg bg-red px-6 py-3 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:bg-red-dark hover:shadow-xl"
+                className="inline-flex items-center rounded-lg bg-red-500 px-6 py-3 text-lg font-semibold text-white shadow-lg transition-all duration-200 hover:bg-red-400 hover:shadow-xl"
               >
                 <svg
                   className="mr-2 h-4 w-4"
@@ -225,7 +231,6 @@ export default function UERANSIMPage() {
             )}
           </div>
         </div>
-
         {/* Main Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Logs Window */}
