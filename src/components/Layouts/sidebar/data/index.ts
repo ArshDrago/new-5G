@@ -18,8 +18,14 @@ export const NAV_DATA: NavigationData = [
         items: [],
       },
       {
-        title: "UE + gNB + 5G Core",
-        url: "/deployCore",
+        title: "UERANSIM + 5G Core",
+        url: "/ueransim",
+        icon: Icons.User,
+        items: [],
+      },
+      {
+        title: "RFSIM + 5G Core",
+        url: "/rfsim",
         icon: Icons.User,
         items: [],
       },

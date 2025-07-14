@@ -12,8 +12,12 @@ export default function RANConfigPage() {
   };
 
   const handleProceed = () => {
-    if (selectedRAN) {
-      router.push(`/core-management?ran=${selectedRAN}`);
+    if (selectedRAN === "rfsim") {
+      router.push(`/rfsim`);
+    }else if (selectedRAN === "ueransim") {
+      router.push(`/ueransim`);
+    } else {
+      console.error("Unknown RAN type selected");
     }
   };
 
