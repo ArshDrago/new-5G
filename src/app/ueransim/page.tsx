@@ -130,7 +130,7 @@ export default function UERANSIMPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-1 dark:bg-[#020d1a] p-6">
+    <div className="bg-gray-1 dark:bg-[#020d1a] p-6">
       <div className="mx-auto max-w-7xl">
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
@@ -278,7 +278,7 @@ export default function UERANSIMPage() {
 
           {/* Command Input Window */}
           <div className="flex flex-col">
-            <div className="mb-3">
+            <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-dark dark:text-white">
                 Command Interface
               </h2>

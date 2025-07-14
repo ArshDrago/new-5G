@@ -22,7 +22,7 @@ export default function RANConfigPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-1 dark:bg-[#020d1a] p-6">
+    <div className="bg-gray-1 dark:bg-[#020d1a] p-6">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8 text-center">
           <h1 className="mb-4 text-heading-3 font-bold text-dark dark:text-white">

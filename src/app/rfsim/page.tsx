@@ -1,5 +1,6 @@
 "use client";
 
+import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import { useEffect, useState } from "react";
 
 export default function RFSIM() {
@@ -35,7 +36,9 @@ export default function RFSIM() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-1 dark:bg-[#020d1a] flex items-center justify-center p-6">
+    <>
+    <Breadcrumb pageName="RFSIM + 5G Core" />
+    <div className="bg-gray-1 dark:bg-[#020d1a] flex items-center justify-center p-6">
       <div className="text-center max-w-xl">
         {/* Logo or icon */}
         <div className="mb-6">
@@ -100,5 +103,6 @@ export default function RFSIM() {
         </button>
       </div>
     </div>
+    </>
   );
 }
