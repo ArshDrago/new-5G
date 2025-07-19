@@ -1,4 +1,5 @@
 "use client";
+
 import { EmailIcon, PasswordIcon } from "@/assets/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import Link from "next/link";
@@ -6,8 +7,14 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import InputGroup from "../Input";
 
-export default function SigninWithPassword() {
-  const { setSignedIn } = useAuth();
+interface SigninWithPasswordProps {
+  onSuccess?: () => void;
+}
+
+export default function SigninWithPassword({
+  onSuccess,
+}: SigninWithPasswordProps) {
+  const { setSignedIn, setIsLoading, setIsInitializing } = useAuth();
   const router = useRouter();
   const [data, setData] = useState({
     email: process.env.NEXT_PUBLIC_DEMO_USER_MAIL || "",
@@ -27,13 +34,16 @@ export default function SigninWithPassword() {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    // You can remove this code block
     setLoading(true);
+    setIsLoading(true);
 
     setTimeout(() => {
-      setLoading(false);
       setSignedIn(true);
-      router.push("/ran-config");
+      setIsInitializing(true);
+      setLoading(false);
+      setIsLoading(false);
+      if (onSuccess) onSuccess();
+      router.replace("/ran-config");
     }, 1000);
   };
 
@@ -64,7 +74,7 @@ export default function SigninWithPassword() {
       <div className="mb-6 flex items-center justify-between gap-2 py-2 font-medium">
         <Link
           href="/auth/forgot-password"
-          className="hover:text-primary dark:text-white dark:hover:text-primary"
+          className="text-dark hover:text-primary dark:text-white dark:hover:text-primary"
         >
           Forgot Password?
         </Link>
