@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import Signin from "@/components/Auth/Signin";
 
 interface SignupModalProps {
@@ -9,6 +10,15 @@ interface SignupModalProps {
 }
 
 export default function SignupModal({ isOpen, onClose }: SignupModalProps) {
+  const { signedIn } = useAuth();
+
+  // Close modal when user gets authenticated
+  useEffect(() => {
+    if (signedIn && isOpen) {
+      onClose();
+    }
+  }, [signedIn, isOpen, onClose]);
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
@@ -40,15 +50,12 @@ export default function SignupModal({ isOpen, onClose }: SignupModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center animate-in fade-in duration-200">
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative mx-4 w-full max-w-md rounded-2xl bg-white dark:bg-dark-2 p-8 shadow-2xl">
+      <div className="relative mx-4 w-full max-w-md rounded-2xl bg-white dark:bg-dark-2 p-8 shadow-2xl animate-in zoom-in-95 duration-200">
         {/* Close button */}
         <button
           onClick={onClose}
@@ -74,13 +81,13 @@ export default function SignupModal({ isOpen, onClose }: SignupModalProps) {
           <h2 className="text-heading-5 font-bold text-dark dark:text-white mb-2">
             Ready to Get Started?
           </h2>
-          <p className="text-dark-5 dark:text-dark-6">
+          <p className="text-dark-5 dark:text-gray-4">
             Access our 5G SA Core and Network Slicing platform
           </p>
         </div>
 
         {/* Signin Form */}
-        <Signin />
+        <Signin onSuccess={onClose} />
       </div>
     </div>
   );
