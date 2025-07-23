@@ -14,9 +14,9 @@ const Breadcrumb = ({ pageName }: BreadcrumbProps) => {
       <nav>
         <ol className="flex items-center gap-2">
           <li>
-            <Link className="font-medium" href="/">
+            <span className="font-medium text-dark-4 dark:text-gray-1">
               Dashboard /
-            </Link>
+            </span>
           </li>
           <li className="font-medium text-primary">{pageName}</li>
         </ol>
