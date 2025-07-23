@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { LogViewer } from "@/components/LogViewer/LogViewer";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, DownloadIcon, FileSearchIcon, Globe2Icon } from "lucide-react";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
@@ -28,6 +29,7 @@ export default function SharedCoreView() {
   const [dnn, setDnn] = useState("oai");
   const [sst, setSst] = useState("1");
   const [sd, setSd] = useState("16777215");
+  const [pinging, setPinging] = useState(false);
 
   const [streamingLogs, setStreamingLogs] = useState(false);
 
@@ -129,20 +131,29 @@ export default function SharedCoreView() {
         if (data.supi) {
           setSupi(data.supi);
         }
+        
+        if (data.tun_interface) {
+          setTunInterface(data.tun_interface);
+        }
+
+        if (data.ue_ip) {
+          setUeIp(data.ue_ip);
+        }
+
 
         // ⏳ Wait for 5 seconds before fetching UE info
-        setTimeout(async () => {
-          const infoRes = await fetch(`http://localhost:5000/ue_info/${data.user_id}`);
-          const infoData = await infoRes.json();
+        // setTimeout(async () => {
+        //   const infoRes = await fetch(`http://localhost:5000/ue_info/${data.user_id}`);
+        //   const infoData = await infoRes.json();
 
-          if (infoRes.ok) {
-            setUeIp(infoData.ue_ip);
-            setTunInterface(infoData.tun_interface);
-          } else {
-            console.error("Failed to fetch UE info:", infoData.error);
-            setLog((prev) => prev + "[INFO] UE details not available yet.\n");
-          }
-        }, 5000); // 👈 5-second delay
+        //   if (infoRes.ok) {
+        //     setUeIp(infoData.ue_ip);
+        //     setTunInterface(infoData.tun_interface);
+        //   } else {
+        //     console.error("Failed to fetch UE info:", infoData.error);
+        //     setLog((prev) => prev + "[INFO] UE details not available yet.\n");
+        //   }
+        // }, 5000); // 👈 5-second delay
 
       } else {
         setUeStatus("error");
@@ -169,6 +180,10 @@ export default function SharedCoreView() {
         setUeStatus("idle");
         setUserId(null);
         setLog((prev) => prev + "🛑 UE stopped successfully.\n");
+        setUserId(null);
+        setSupi(null);
+        setUeIp(null);
+        setTunInterface(null);
         setStreamingLogs(false);
       } else {
         throw new Error(data.error || "Failed to stop UE");
@@ -181,11 +196,12 @@ export default function SharedCoreView() {
   
 
   const pingInternet = async () => {
-    if (!userId) return;
+    if (!userId || pinging) return; // Prevent multiple clicks
+
+    setPinging(true); // Start spinner
     try {
       const res = await fetch(`http://127.0.0.1:5000/ping/${userId}`);
       const data = await res.json();
-
       if (data.error) {
         setPingLog((prev) => prev + `Ping error: ${data.error}\n`);
       } else {
@@ -194,6 +210,8 @@ export default function SharedCoreView() {
     } catch (err) {
       console.error(err);
       setPingLog((prev) => prev + "Ping failed (network error).\n");
+    } finally {
+      setPinging(false); // Stop spinner
     }
   };
 
@@ -253,15 +271,16 @@ export default function SharedCoreView() {
                   <div className="flex flex-col space-y-1">
                     {/* UE IP */}
                     {ueIp && (
-                      <div className="text-sm text-muted-foreground">
+                      <div className="text-xl text-muted-foreground">
                         UE IP:{" "}
                         <span className="font-mono font-semibold">{ueIp}</span>
                       </div>
                     )}
-
+                  </div>
+                  <div className="flex flex-col space-y-1">
                     {/* Tunnel Interface */}
                     {tunInterface && (
-                      <div className="text-sm text-muted-foreground">
+                      <div className="text-xl text-muted-foreground">
                         TUN:{" "}
                         <span className="font-mono font-semibold">{tunInterface}</span>
                       </div>
@@ -343,9 +362,22 @@ export default function SharedCoreView() {
                 </Button>
               )}
 
-              <Button onClick={pingInternet} disabled={!userId}>
-                <Globe2Icon className="w-4 h-4 mr-2" />
-                Ping Internet
+              <Button 
+                onClick={pingInternet} 
+                disabled={!userId || pinging}
+                className="relative"
+              >
+                {pinging ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    Pinging...
+                  </>
+                ) : (
+                  <>
+                    <Globe2Icon className="w-4 h-4 mr-2" />
+                    Ping Internet
+                  </>
+                )}
               </Button>
 
               <Button onClick={downloadFile} disabled={!userId}>
@@ -394,14 +426,7 @@ export default function SharedCoreView() {
                     </Button>
                   </div>
                 </div>
-                {showLog && (
-                  <div
-                    ref={logRef}
-                    className="p-4 h-64 overflow-auto text-lg whitespace-pre-wrap transition-all duration-300 ease-in-out"
-                  >
-                    {log}
-                  </div>
-                )}
+                <LogViewer log={log} showLog={showLog} />
               </div>
             )}
             {pingLog && (
@@ -467,7 +492,7 @@ export default function SharedCoreView() {
                     ref={downloadLogRef} // or create a new ref if needed
                     className="p-4 h-64 overflow-auto text-lg whitespace-pre-wrap"
                   >
-                    {downloadLog}
+                    <LogViewer log={downloadLog} showLog={showDownloadLog} />
                   </div>
                 )}
               </div>
