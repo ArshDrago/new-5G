@@ -10,6 +10,7 @@ import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import ThemedDropdown from "@/components/ThemedDropdown";
 import { ChevronDown, ChevronUp } from "lucide-react"; // at top
 import { useMemo } from "react";
+import { DashboardLayout } from "@/components/Layouts/DashboardLayout";
 
 export default function SharedCoreView() {
   const [ueStatus, setUeStatus] = useState<"idle" | "starting" | "started" | "error">("idle");
@@ -244,7 +245,7 @@ export default function SharedCoreView() {
   };
 
   return (
-    <>
+    <DashboardLayout>
       <Breadcrumb pageName="Shared: gNB + 5G Core" />
 
       <div className="p-6 space-y-6">
@@ -501,6 +502,6 @@ export default function SharedCoreView() {
           </CardContent>
         </Card>
       </div>
-    </>
+    </DashboardLayout>
   );
 }

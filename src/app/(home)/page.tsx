@@ -1,13 +1,24 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import GetStartedButton from "@/components/GetStartedButton";
 import { ThemeToggleSwitch } from "@/components/Layouts/header/theme-toggle";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function Home() {
   const router = useRouter();
   const [scrollY, setScrollY] = useState(0);
+
+  // Optimized navigation handler with useCallback
+  const handleGetStarted = useCallback(() => {
+    router.push("/setup");
+  }, [router]);
+
+  // Prefetch the setup page on component mount to reduce navigation delay
+  useEffect(() => {
+    router.prefetch("/setup");
+  }, [router]);
 
   useEffect(() => {
     let ticking = false;
@@ -1302,7 +1313,7 @@ export default function Home() {
 
             {/* CTA Button */}
             <div className="flex justify-center">
-              <GetStartedButton onClick={() => router.push("/setup")} />
+              <GetStartedButton onClick={handleGetStarted} />
             </div>
 
             <p className="text-sm text-dark-4 dark:text-gray-1 mt-6">
