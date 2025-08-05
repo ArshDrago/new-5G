@@ -110,7 +110,7 @@ export default function SharedCoreView() {
     setStreamingLogs(true);
 
     try {
-      const res = await fetch("/start_ue", {
+      const res = await fetch("http://localhost:5000/start_ue", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dnn, sst, sd }),
@@ -179,7 +179,7 @@ export default function SharedCoreView() {
 
     setPinging(true);
     try {
-      const res = await fetch(`http://127.0.0.1:5000/ping/${userId}`);
+      const res = await fetch(`http://localhost:5000/ping/${userId}`);
       const data = await res.json();
       if (data.error) {
         setPingLog((prev) => prev + `Ping error: ${data.error}\n`);
@@ -201,7 +201,7 @@ export default function SharedCoreView() {
     setShowPing(false);
     setDownloadLog((prev) => prev + "▶️ Starting download via UE...\n");
 
-    const evtSource = new EventSource(`/download_file/${userId}`);
+    const evtSource = new EventSource(`http://localhost:5000/download_file/${userId}`);
     evtSource.onmessage = (event) => {
       if (event.data === "__DOWNLOAD_DONE__") {
         evtSource.close();
