@@ -1,6 +1,5 @@
 "use client";
 
-import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/Layouts/DashboardLayout";
 
@@ -38,70 +37,90 @@ export default function RFSIM() {
 
   return (
     <DashboardLayout>
-      <Breadcrumb pageName="RFSIM + 5G Core" />
-      <div className="bg-gray-1 dark:bg-[#020d1a] flex items-center justify-center p-6">
-        <div className="text-center max-w-xl">
-          {/* Logo or icon */}
-          <div className="mb-6">
-            <svg
-              className="w-20 h-20 text-primary mx-auto"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M13 10V3L4 14h7v7l9-11h-7z"
-              />
-            </svg>
+      <div className="space-y-6">
+        {/* Header - Always Blue */}
+        <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg p-6 text-white">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-white">
+                RFSIM + 5G Core
+              </h1>
+              <p className="text-blue-100 mt-2">
+                RF Simulator with realistic radio channel modeling
+              </p>
+            </div>
+            <div className="flex items-center gap-2 rounded-lg px-4 py-2 text-lg font-medium bg-yellow-600 text-white">
+              <div className="h-3 w-3 rounded-full bg-yellow-300 animate-pulse"></div>
+              Coming Soon
+            </div>
           </div>
+        </div>
 
-          {/* Title */}
-          <h1 className="text-4xl font-bold text-dark dark:text-white mb-4">
-            Coming Soon
-          </h1>
+        {/* Coming Soon Content */}
+        <div className="flex items-center justify-center py-20">
+          <div className="text-center max-w-xl">
+            {/* Logo or icon */}
+            <div className="mb-6">
+              <svg
+                className="w-20 h-20 text-blue-600 mx-auto"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M13 10V3L4 14h7v7l9-11h-7z"
+                />
+              </svg>
+            </div>
 
-          {/* Description */}
-          <p className="text-dark-5 dark:text-dark-6 mb-8">
-            We're working hard to bring you something awesome. Stay tuned!
-          </p>
+            {/* Title */}
+            <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
+              Coming Soon
+            </h2>
 
-          {/* Countdown Timer */}
-          <div className="flex justify-center gap-4 mb-8">
-            {Object.entries(countdown).map(([key, value]) => (
-              <div key={key} className="text-center">
-                <div className="bg-primary text-white rounded-lg px-4 py-2 font-mono text-xl font-bold">
-                  {value.toString().padStart(2, "0")}
+            {/* Description */}
+            <p className="text-gray-600 dark:text-gray-400 mb-8">
+              We're working hard to bring you something awesome. Stay tuned!
+            </p>
+
+            {/* Countdown Timer */}
+            <div className="flex justify-center gap-4 mb-8">
+              {Object.entries(countdown).map(([key, value]) => (
+                <div key={key} className="text-center">
+                  <div className="bg-blue-600 text-white rounded-lg px-4 py-2 font-mono text-xl font-bold">
+                    {value.toString().padStart(2, "0")}
+                  </div>
+                  <div className="mt-2 text-xs text-gray-500 dark:text-gray-400 uppercase">
+                    {key}
+                  </div>
                 </div>
-                <div className="mt-2 text-xs text-dark-5 dark:text-dark-6 uppercase">
-                  {key}
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
 
-          {/* Back Button */}
-          <button
-            onClick={() => window.history.back()}
-            className="inline-flex items-center px-6 py-3 rounded-xl bg-primary text-white font-semibold shadow-lg hover:bg-primary/90 transition-all"
-          >
-            <svg
-              className="w-4 h-4 mr-2"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+            {/* Back Button */}
+            <button
+              onClick={() => window.history.back()}
+              className="inline-flex items-center px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-all"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M10 19l-7-7m0 0l7-7m-7 7h18"
-              />
-            </svg>
-            Back
-          </button>
+              <svg
+                className="w-4 h-4 mr-2"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                />
+              </svg>
+              Back
+            </button>
+          </div>
         </div>
       </div>
     </DashboardLayout>

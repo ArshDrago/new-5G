@@ -40,9 +40,7 @@ export default function ThemedDropdown({
 
           {/* Dropdown Options - Themed Background */}
           <Listbox.Options
-            className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none 
-            bg-popover text-foreground text-xl
-            dark:bg-gray-800 dark:text-white dark:ring-gray-700"
+            className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none bg-white dark:bg-surface-dark text-foreground text-xl dark:text-white dark:ring-gray-700"
           >
             {options.map((option) => (
               <Listbox.Option

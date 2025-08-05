@@ -134,21 +134,15 @@ export default function UERANSIMPage() {
 
   return (
     <DashboardLayout>
-      <div className="bg-gray-1 dark:bg-[#020d1a] p-6">
-        <div className="mx-auto max-w-7xl">
-          {/* Header */}
-          <div
-            className={`mb-6 flex items-center justify-between rounded-lg p-4 ${
-              coreStatus === "running"
-                ? "bg-green-600 text-white"
-                : "bg-red-600 text-white"
-            }`}
-          >
+      <div className="space-y-6">
+        {/* Header - Always Blue */}
+        <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg p-6 text-white">
+          <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-heading-3 font-bold text-white">
+              <h1 className="text-3xl font-bold text-white">
                 OAI 5G Core
               </h1>
-              <p className="text-white mt-2">
+              <p className="text-blue-100 mt-2">
                 RAN Type:{" "}
                 <span className="text-xl font-bold">
                   {ranType.toUpperCase()}
@@ -158,21 +152,21 @@ export default function UERANSIMPage() {
 
             <div className="flex items-center gap-4">
               <div
-                className={`flex items-center gap-2 rounded-lg px-3 py-2 text-lg font-medium ${
+                className={`flex items-center gap-2 rounded-lg px-4 py-2 text-lg font-medium transition-all duration-300 ${
                   coreStatus === "running"
-                    ? "bg-green-800 text-white"
+                    ? "bg-green-600 text-white"
                     : coreStatus === "starting" || coreStatus === "stopping"
-                      ? "bg-yellow-500 text-white"
-                      : "bg-red-800 text-white"
+                      ? "bg-yellow-600 text-white"
+                      : "bg-red-600 text-white"
                 }`}
               >
                 <div
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-3 w-3 rounded-full transition-all duration-300 ${
                     coreStatus === "running"
-                      ? "bg-white animate-pulse"
+                      ? "bg-green-300 animate-pulse"
                       : coreStatus === "starting" || coreStatus === "stopping"
-                        ? "bg-white animate-pulse"
-                        : "bg-white"
+                        ? "bg-yellow-300 animate-pulse"
+                        : "bg-red-300"
                   }`}
                 ></div>
                 {coreStatus === "running"
@@ -187,21 +181,21 @@ export default function UERANSIMPage() {
               {coreStatus === "stopped" && (
                 <button
                   onClick={startCore}
-                  className="inline-flex items-center rounded-lg bg-green-500 px-6 py-3 text-lg font-semibold text-white shadow-lg transition-all duration-200 hover:bg-green-400 hover:shadow-xl"
+                  className="inline-flex items-center rounded-lg bg-green-600 hover:bg-green-700 px-6 py-3 text-lg font-semibold text-white transition-all duration-300"
                 >
-                  {/* <svg
-                  className="mr-2 h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1m4 0h1m-6 4h1m4 0h1"
-                  />
-                </svg> */}
+                  <svg
+                    className="mr-2 h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1m4 0h1m-6 4h1m4 0h1m-6 4h1m4 0h1"
+                    />
+                  </svg>
                   Start Core
                 </button>
               )}
@@ -209,10 +203,10 @@ export default function UERANSIMPage() {
               {coreStatus === "running" && (
                 <button
                   onClick={stopCore}
-                  className="inline-flex items-center rounded-lg bg-red-500 px-6 py-3 text-lg font-semibold text-white shadow-lg transition-all duration-200 hover:bg-red-400 hover:shadow-xl"
+                  className="inline-flex items-center rounded-lg bg-red-600 hover:bg-red-700 px-6 py-3 text-lg font-semibold text-white transition-all duration-300"
                 >
                   <svg
-                    className="mr-2 h-4 w-4"
+                    className="mr-2 h-5 w-5"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -235,173 +229,174 @@ export default function UERANSIMPage() {
               )}
             </div>
           </div>
-          {/* Main Content Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Logs Window */}
-            <div className="flex flex-col">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-dark dark:text-white">
-                  System Logs
-                </h2>
-                <button
-                  onClick={() => setLogs([])}
-                  className="text-sm text-dark-5 hover:text-dark"
-                >
-                  Clear Logs
-                </button>
-              </div>
+        </div>
 
-              <div className="flex-1 rounded-lg bg-dark border border-dark-3 p-4 font-mono text-sm text-white min-h-[500px] max-h-[500px] overflow-hidden flex flex-col">
-                <div
-                  ref={logsRef}
-                  className="flex-1 overflow-y-auto space-y-1 scrollbar-thin scrollbar-thumb-dark-4 scrollbar-track-dark-2"
-                >
-                  {logs.length === 0 ? (
-                    <div className="text-dark-5 italic">
-                      No logs yet. Start the core to see system logs.
-                    </div>
-                  ) : (
-                    logs.map((log, index) => (
-                      <div
-                        key={index}
-                        className={`${
-                          log.includes("successfully") ||
-                          log.includes("running")
-                            ? "text-green-light-2"
-                            : log.includes("error") || log.includes("failed")
-                              ? "text-red-light-2"
-                              : log.includes("warning") ||
-                                  log.includes("Stopping")
-                                ? "text-yellow-light-DEFAULT"
-                                : log.startsWith("[") && log.includes("$")
-                                  ? "text-blue-light-2"
-                                  : "text-gray-3"
-                        }`}
-                      >
-                        {log}
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
+        {/* Main Content Grid - No borders */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Logs Window */}
+          <div className="flex flex-col">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                System Logs
+              </h2>
+              <button
+                onClick={() => setLogs([])}
+                className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              >
+                Clear Logs
+              </button>
             </div>
 
-            {/* Command Input Window */}
-            <div className="flex flex-col">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-dark dark:text-white">
-                  Command Interface
-                </h2>
-                <p className="text-sm text-dark-5 dark:text-dark-6">
-                  Type &apos;help&apos; for available commands
-                </p>
-              </div>
-
-              <div className="flex-1 rounded-lg bg-dark border border-dark-3 font-mono text-sm text-white min-h-[500px] max-h-[500px] flex flex-col">
-                {/* Command History Display */}
-                <div className="flex-1 p-4 overflow-y-auto space-y-1 scrollbar-thin scrollbar-thumb-dark-4 scrollbar-track-dark-2">
-                  {commandHistory.map((cmd, index) => (
-                    <div key={index} className="text-blue-light-2">
-                      $ {cmd}
-                    </div>
-                  ))}
-                </div>
-
-                {/* Command Input */}
-                <div className="border-t border-dark-3 p-4">
-                  <div className="flex items-center">
-                    <span className="text-green-light-2 mr-2">$</span>
-                    <input
-                      ref={commandInputRef}
-                      type="text"
-                      value={command}
-                      onChange={(e) => setCommand(e.target.value)}
-                      onKeyDown={handleKeyDown}
-                      placeholder="Enter command..."
-                      className="flex-1 bg-transparent text-white placeholder-dark-5 outline-none"
-                      autoFocus
-                    />
-                    <button
-                      onClick={executeCommand}
-                      disabled={!command.trim()}
-                      className="ml-2 rounded bg-primary px-3 py-1 text-xs font-medium text-white disabled:bg-dark-4 disabled:text-dark-6 hover:bg-primary/90"
-                    >
-                      Execute
-                    </button>
+            <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[500px] max-h-[500px] overflow-hidden flex flex-col">
+              <div
+                ref={logsRef}
+                className="flex-1 overflow-y-auto space-y-1"
+              >
+                {logs.length === 0 ? (
+                  <div className="text-gray-400 italic">
+                    No logs yet. Start the core to see system logs.
                   </div>
-                </div>
+                ) : (
+                  logs.map((log, index) => (
+                    <div
+                      key={index}
+                      className={`${
+                        log.includes("successfully") ||
+                        log.includes("running")
+                          ? "text-green-400"
+                          : log.includes("error") || log.includes("failed")
+                            ? "text-red-400"
+                            : log.includes("warning") ||
+                                log.includes("Stopping")
+                              ? "text-yellow-400"
+                              : log.startsWith("[") && log.includes("$")
+                                ? "text-blue-400"
+                                : "text-gray-300"
+                      }`}
+                    >
+                      {log}
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>
 
-          {/* Network Functions Status */}
-          {coreStatus === "running" && (
-            <div className="mt-6">
-              <h3 className="mb-4 text-lg font-semibold text-dark dark:text-white">
-                Network Functions Status
-              </h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {[
-                  {
-                    name: "AMF",
-                    status: "active",
-                    description: "Access and Mobility Management",
-                  },
-                  {
-                    name: "SMF",
-                    status: "active",
-                    description: "Session Management",
-                  },
-                  {
-                    name: "UPF",
-                    status: "active",
-                    description: "User Plane Function",
-                  },
-                  {
-                    name: "AUSF",
-                    status: "active",
-                    description: "Authentication Server",
-                  },
-                  {
-                    name: "UDM",
-                    status: "active",
-                    description: "Unified Data Management",
-                  },
-                  {
-                    name: "PCF",
-                    status: "active",
-                    description: "Policy Control",
-                  },
-                  {
-                    name: "NRF",
-                    status: "active",
-                    description: "Network Repository",
-                  },
-                  {
-                    name: ranType.toUpperCase(),
-                    status: "active",
-                    description: "Radio Access Network",
-                  },
-                ].map((nf) => (
-                  <div
-                    key={nf.name}
-                    className="rounded-lg bg-white dark:bg-dark-2 p-4 shadow-card"
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="font-semibold text-dark dark:text-white">
-                        {nf.name}
-                      </h4>
-                      <div className="h-2 w-2 rounded-full bg-green-DEFAULT"></div>
-                    </div>
-                    <p className="text-xs text-dark-5 dark:text-dark-6">
-                      {nf.description}
-                    </p>
+          {/* Command Input Window */}
+          <div className="flex flex-col">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                Command Interface
+              </h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Type &apos;help&apos; for available commands
+              </p>
+            </div>
+
+            <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 font-mono text-sm text-white min-h-[500px] max-h-[500px] flex flex-col">
+              {/* Command History Display */}
+              <div className="flex-1 p-4 overflow-y-auto space-y-1">
+                {commandHistory.map((cmd, index) => (
+                  <div key={index} className="text-blue-400">
+                    $ {cmd}
                   </div>
                 ))}
               </div>
+
+              {/* Command Input */}
+              <div className="border-t border-gray-700 p-4">
+                <div className="flex items-center">
+                  <span className="text-green-400 mr-2">$</span>
+                  <input
+                    ref={commandInputRef}
+                    type="text"
+                    value={command}
+                    onChange={(e) => setCommand(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="Enter command..."
+                    className="flex-1 bg-transparent text-white placeholder-gray-400 outline-none"
+                    autoFocus
+                  />
+                  <button
+                    onClick={executeCommand}
+                    disabled={!command.trim()}
+                    className="ml-2 rounded bg-blue-600 px-3 py-1 text-xs font-medium text-white disabled:bg-gray-600 disabled:text-gray-400 hover:bg-blue-700"
+                  >
+                    Execute
+                  </button>
+                </div>
+              </div>
             </div>
-          )}
+          </div>
         </div>
+
+        {/* Network Functions Status */}
+        {coreStatus === "running" && (
+          <div>
+            <h3 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
+              Network Functions Status
+            </h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                {
+                  name: "AMF",
+                  status: "active",
+                  description: "Access and Mobility Management",
+                },
+                {
+                  name: "SMF",
+                  status: "active",
+                  description: "Session Management",
+                },
+                {
+                  name: "UPF",
+                  status: "active",
+                  description: "User Plane Function",
+                },
+                {
+                  name: "AUSF",
+                  status: "active",
+                  description: "Authentication Server",
+                },
+                {
+                  name: "UDM",
+                  status: "active",
+                  description: "Unified Data Management",
+                },
+                {
+                  name: "PCF",
+                  status: "active",
+                  description: "Policy Control",
+                },
+                {
+                  name: "NRF",
+                  status: "active",
+                  description: "Network Repository",
+                },
+                {
+                  name: ranType.toUpperCase(),
+                  status: "active",
+                  description: "Radio Access Network",
+                },
+              ].map((nf) => (
+                <div
+                  key={nf.name}
+                  className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold text-gray-900 dark:text-white">
+                      {nf.name}
+                    </h4>
+                    <div className="h-2 w-2 rounded-full bg-green-500"></div>
+                  </div>
+                  <p className="text-xs text-gray-600 dark:text-gray-400">
+                    {nf.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </DashboardLayout>
   );

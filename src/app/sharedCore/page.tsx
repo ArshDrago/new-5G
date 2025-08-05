@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, DownloadIcon, FileSearchIcon, Globe2Icon } from "lucide-react";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import ThemedDropdown from "@/components/ThemedDropdown";
-import { ChevronDown, ChevronUp } from "lucide-react"; // at top
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useMemo } from "react";
 import { DashboardLayout } from "@/components/Layouts/DashboardLayout";
 
@@ -19,26 +19,21 @@ export default function SharedCoreView() {
   const [userId, setUserId] = useState<string | null>(null);
   const [ueIp, setUeIp] = useState<string | null>(null);
   const [tunInterface, setTunInterface] = useState<string | null>(null);
-
-  // Inside the component:
   const [showLog, setShowLog] = useState(true);
   const [showPing, setShowPing] = useState(true);
-
-  const [showDownloadLog, setShowDownloadLog] = useState(true); // or false by default
-  const [downloadLog, setDownloadLog] = useState(""); // separate from general log
-  
+  const [showDownloadLog, setShowDownloadLog] = useState(true);
+  const [downloadLog, setDownloadLog] = useState("");
   const [dnn, setDnn] = useState("oai");
   const [sst, setSst] = useState("1");
   const [sd, setSd] = useState("16777215");
   const [pinging, setPinging] = useState(false);
-
   const [streamingLogs, setStreamingLogs] = useState(false);
 
   const logRef = useRef<HTMLDivElement>(null);
   const pingLogRef = useRef<HTMLDivElement>(null);
-  const downloadLogRef = useRef<HTMLDivElement>(null); // for download logs
+  const downloadLogRef = useRef<HTMLDivElement>(null);
   const eventSourceRef = useRef<EventSource | null>(null);
-  const logBufferRef = useRef(""); // 🔧 log buffer
+  const logBufferRef = useRef("");
   const [supi, setSupi] = useState<string | null>(null);
 
   useEffect(() => {
@@ -53,7 +48,6 @@ export default function SharedCoreView() {
       setDnn(dnnOptions[0]?.value || "");
     }
   }, [sst]);
-
 
   useEffect(() => {
     if (pingLogRef.current) {
@@ -95,7 +89,6 @@ export default function SharedCoreView() {
         { value: "oai", label: "oai" },
         { value: "openairinterface", label: "openairinterface" },
         { value: "default", label: "default" },
-
       ];
     } else if (sst === "2") {
       return [{ value: "critical", label: "critical" }];
@@ -141,21 +134,6 @@ export default function SharedCoreView() {
           setUeIp(data.ue_ip);
         }
 
-
-        // ⏳ Wait for 5 seconds before fetching UE info
-        // setTimeout(async () => {
-        //   const infoRes = await fetch(`http://localhost:5000/ue_info/${data.user_id}`);
-        //   const infoData = await infoRes.json();
-
-        //   if (infoRes.ok) {
-        //     setUeIp(infoData.ue_ip);
-        //     setTunInterface(infoData.tun_interface);
-        //   } else {
-        //     console.error("Failed to fetch UE info:", infoData.error);
-        //     setLog((prev) => prev + "[INFO] UE details not available yet.\n");
-        //   }
-        // }, 5000); // 👈 5-second delay
-
       } else {
         setUeStatus("error");
         setLog(data.message || "Failed to start UE.");
@@ -166,6 +144,7 @@ export default function SharedCoreView() {
       setLog("Server error. Check backend.");
     }
   };
+
   const stopUE = async () => {
     if (!userId) return;
 
@@ -195,11 +174,10 @@ export default function SharedCoreView() {
     }
   };
   
-
   const pingInternet = async () => {
-    if (!userId || pinging) return; // Prevent multiple clicks
+    if (!userId || pinging) return;
 
-    setPinging(true); // Start spinner
+    setPinging(true);
     try {
       const res = await fetch(`http://127.0.0.1:5000/ping/${userId}`);
       const data = await res.json();
@@ -212,15 +190,15 @@ export default function SharedCoreView() {
       console.error(err);
       setPingLog((prev) => prev + "Ping failed (network error).\n");
     } finally {
-      setPinging(false); // Stop spinner
+      setPinging(false);
     }
   };
 
   const downloadFile = async () => {
     if (!userId) return;
-    setDownloadLog(""); // Clear previous logs
-    setShowLog(false); // Hide general log box
-    setShowPing(false); // Hide ping log box
+    setDownloadLog("");
+    setShowLog(false);
+    setShowPing(false);
     setDownloadLog((prev) => prev + "▶️ Starting download via UE...\n");
 
     const evtSource = new EventSource(`/download_file/${userId}`);
@@ -235,9 +213,7 @@ export default function SharedCoreView() {
       evtSource.close();
       setDownloadLog((prev) => prev + "❌ Download failed or stopped.\n");
     };
-    
   };
-
 
   const viewPcap = () => {
     if (!userId) return;
@@ -246,23 +222,114 @@ export default function SharedCoreView() {
 
   return (
     <DashboardLayout>
-      <Breadcrumb pageName="Shared: gNB + 5G Core" />
+      <div className="space-y-6">
+        {/* Header - Always Blue - Following UERANSIM Theme */}
+        <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg p-6 text-white">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-white">
+                Shared: gNB + 5G Core
+              </h1>
+              <p className="text-blue-100 mt-2">
+                Shared testbed with common 5G infrastructure
+              </p>
+            </div>
 
-      <div className="p-6 space-y-6">
-        <p className="text-xl text-muted-foreground">
-          This testbed shares a 5G Core and gNB across all users. You can spawn your own UE below.
-        </p>
+            <div className="flex items-center gap-4">
+              <div
+                className={`flex items-center gap-2 rounded-lg px-4 py-2 text-lg font-medium transition-all duration-300 ${
+                  ueStatus === "started"
+                    ? "bg-green-600 text-white"
+                    : ueStatus === "starting"
+                      ? "bg-yellow-600 text-white"
+                      : ueStatus === "error"
+                        ? "bg-red-600 text-white"
+                        : "bg-gray-600 text-white"
+                }`}
+              >
+                <div
+                  className={`h-3 w-3 rounded-full transition-all duration-300 ${
+                    ueStatus === "started"
+                      ? "bg-green-300 animate-pulse"
+                      : ueStatus === "starting"
+                        ? "bg-yellow-300 animate-pulse"
+                        : ueStatus === "error"
+                          ? "bg-red-300"
+                          : "bg-gray-300"
+                  }`}
+                ></div>
+                {ueStatus === "started"
+                  ? "Connected"
+                  : ueStatus === "starting"
+                    ? "Starting..."
+                    : ueStatus === "error"
+                      ? "Error"
+                      : "Not Started"}
+              </div>
 
-        <Card className="bg-background border shadow-sm rounded-2xl">
+              {ueStatus === "idle" && (
+                <button
+                  onClick={startUE}
+                  className="inline-flex items-center rounded-lg bg-green-600 hover:bg-green-700 px-6 py-3 text-lg font-semibold text-white transition-all duration-300"
+                >
+                  <svg
+                    className="mr-2 h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1m4 0h1m-6 4h1m4 0h1m-6 4h1m4 0h1"
+                    />
+                  </svg>
+                  Start My UE
+                </button>
+              )}
+
+              {ueStatus === "started" && (
+                <button
+                  onClick={stopUE}
+                  className="inline-flex items-center rounded-lg bg-red-600 hover:bg-red-700 px-6 py-3 text-lg font-semibold text-white transition-all duration-300"
+                >
+                  <svg
+                    className="mr-2 h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 10h6v4H9z"
+                    />
+                  </svg>
+                  Stop UE
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* UE Configuration Card */}
+        <Card className="bg-white dark:bg-gray-800 shadow-sm">
           <CardContent className="p-6 space-y-6">
+            {/* UE Status Information */}
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
               <div>
-                <h4 className="text-xl font-semibold">UE - User Equipment</h4>
+                <h4 className="text-xl font-semibold text-gray-900 dark:text-white">UE - User Equipment</h4>
                 {supi && (
                   <div className="mt-2">
-                    {/* <Badge variant="secondary" className="text-lg rounded-xl px-4 py-2"> */}
-                      <h4 className="text-xl font-semibold text-green">SUPI: {supi}</h4>
-                    {/* </Badge> */}
+                    <h4 className="text-xl font-semibold text-green-600 dark:text-green-400">SUPI: {supi}</h4>
                   </div>
                 )}
               </div>
@@ -272,7 +339,7 @@ export default function SharedCoreView() {
                   <div className="flex flex-col space-y-1">
                     {/* UE IP */}
                     {ueIp && (
-                      <div className="text-xl text-muted-foreground">
+                      <div className="text-xl text-gray-600 dark:text-gray-300">
                         UE IP:{" "}
                         <span className="font-mono font-semibold">{ueIp}</span>
                       </div>
@@ -281,31 +348,12 @@ export default function SharedCoreView() {
                   <div className="flex flex-col space-y-1">
                     {/* Tunnel Interface */}
                     {tunInterface && (
-                      <div className="text-xl text-muted-foreground">
+                      <div className="text-xl text-gray-600 dark:text-gray-300">
                         TUN:{" "}
                         <span className="font-mono font-semibold">{tunInterface}</span>
                       </div>
                     )}
                   </div>
-
-                  {/* Status Badge */}
-                  <Badge
-                    className="text-lg rounded-xl px-4 py-2 min-w-[120px] text-center"
-                    variant={
-                      ueStatus === "started"
-                        ? "success"
-                        : ueStatus === "starting"
-                        ? "secondary"
-                        : ueStatus === "error"
-                        ? "destructive"
-                        : "outline"
-                    }
-                  >
-                    {ueStatus === "started" && "Connected"}
-                    {ueStatus === "starting" && "Starting..."}
-                    {ueStatus === "error" && "Error"}
-                    {ueStatus === "idle" && "Not Started"}
-                  </Badge>
                 </div>
               </div>
             </div>
@@ -327,7 +375,6 @@ export default function SharedCoreView() {
                 selected={sd}
                 onChange={setSd}
                 options={[
-                  // { value: "1", label: "0x000001" },
                   { value: "16777215", label: "0xFFFFFF" },
                 ]}
               />
@@ -341,28 +388,6 @@ export default function SharedCoreView() {
 
             {/* Button Controls */}
             <div className="flex flex-wrap gap-3">
-              {ueStatus === "started" ? (
-                <Button
-                  variant="destructive"
-                  onClick={stopUE}
-                  disabled={!userId}
-                >
-                  <Loader2 className="w-4 h-4 mr-2" />
-                  Stop UE
-                </Button>
-              ) : (
-                <Button onClick={startUE} disabled={ueStatus === "starting"}>
-                  {ueStatus === "starting" ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                      Starting UE...
-                    </>
-                  ) : (
-                    "Start My UE"
-                  )}
-                </Button>
-              )}
-
               <Button 
                 onClick={pingInternet} 
                 disabled={!userId || pinging}
@@ -391,56 +416,33 @@ export default function SharedCoreView() {
                 View Packet Capture
               </Button>
             </div>
+          </CardContent>
+        </Card>
 
-          <div className="flex flex-col gap-4">
-            {log && (
-              <div className="w-full border rounded-lg bg-muted text-muted-foreground">
-                <div className="flex items-center justify-between p-2 border-b">
-                  <h4 className="text-base font-semibold">UE Log Output</h4>
-
-                  <div className="flex items-center gap-2">
-                    <a
-                      href="/ue-log-guide"
-                      target="_blank"
-                      className="text-base text-green-600 hover:underline whitespace-nowrap"
-                    >
-                      What do these logs mean?
-                    </a>
-
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setShowLog(!showLog)}
-                      className="text-base"
-                    >
-                      {showLog ? (
-                        <>
-                          <ChevronUp className="w-4 h-4 mr-1" />
-                          Collapse
-                        </>
-                      ) : (
-                        <>
-                          <ChevronDown className="w-4 h-4 mr-1" />
-                          Expand
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </div>
-                <LogViewer log={log} showLog={showLog} />
-              </div>
-            )}
-            {pingLog && (
-              <div className="w-full border rounded-lg bg-muted text-muted-foreground">
-                <div className="flex items-center justify-between p-2 border-b">
-                  <h4 className="text-base font-semibold">Ping Results</h4>
+        {/* Main Content Grid - Logs */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* UE Logs Window */}
+          {log && (
+            <div className="flex flex-col">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  UE Log Output
+                </h2>
+                <div className="flex items-center gap-2">
+                  <a
+                    href="/ue-log-guide"
+                    target="_blank"
+                    className="text-sm text-green-600 hover:underline whitespace-nowrap"
+                  >
+                    What do these logs mean?
+                  </a>
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setShowPing(!showPing)}
-                    className="text-base"
+                    onClick={() => setShowLog(!showLog)}
+                    className="text-sm"
                   >
-                    {showPing ? (
+                    {showLog ? (
                       <>
                         <ChevronUp className="w-4 h-4 mr-1" />
                         Collapse
@@ -453,54 +455,162 @@ export default function SharedCoreView() {
                     )}
                   </Button>
                 </div>
+              </div>
+
+              <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[500px] max-h-[500px] overflow-hidden flex flex-col">
+                <LogViewer log={log} showLog={showLog} />
+              </div>
+            </div>
+          )}
+
+          {/* Ping Results Window */}
+          {pingLog && (
+            <div className="flex flex-col">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  Ping Results
+                </h2>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowPing(!showPing)}
+                  className="text-sm"
+                >
+                  {showPing ? (
+                    <>
+                      <ChevronUp className="w-4 h-4 mr-1" />
+                      Collapse
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-4 h-4 mr-1" />
+                      Expand
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[500px] max-h-[500px] overflow-hidden flex flex-col">
                 {showPing && (
                   <div
                     ref={pingLogRef}
-                    className="p-4 h-64 overflow-auto text-lg whitespace-pre-wrap transition-all duration-300 ease-in-out"
+                    className="flex-1 overflow-y-auto text-gray-300"
                   >
                     {pingLog}
                   </div>
                 )}
-                
               </div>
-            )}
-            {/* ===== DOWNLOAD FILE LOG BOX ===== */}
-            {downloadLog && (
-              <div className="w-full border rounded-lg bg-muted text-muted-foreground">
-                <div className="flex items-center justify-between p-2 border-b">
-                  <h4 className="text-base font-semibold">Download File Logs</h4>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowDownloadLog(!showDownloadLog)}
-                    className="text-base"
-                  >
-                    {showDownloadLog ? (
-                      <>
-                        <ChevronUp className="w-4 h-4 mr-1" />
-                        Collapse
-                      </>
-                    ) : (
-                      <>
-                        <ChevronDown className="w-4 h-4 mr-1" />
-                        Expand
-                      </>
-                    )}
-                  </Button>
-                </div>
+            </div>
+          )}
+
+          {/* Download File Log Window */}
+          {downloadLog && (
+            <div className="flex flex-col lg:col-span-2">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  Download File Logs
+                </h2>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowDownloadLog(!showDownloadLog)}
+                  className="text-sm"
+                >
+                  {showDownloadLog ? (
+                    <>
+                      <ChevronUp className="w-4 h-4 mr-1" />
+                      Collapse
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-4 h-4 mr-1" />
+                      Expand
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[500px] max-h-[500px] overflow-hidden flex flex-col">
                 {showDownloadLog && (
                   <div
-                    ref={downloadLogRef} // or create a new ref if needed
-                    className="p-4 h-64 overflow-auto text-lg whitespace-pre-wrap"
+                    ref={downloadLogRef}
+                    className="flex-1 overflow-y-auto"
                   >
                     <LogViewer log={downloadLog} showLog={showDownloadLog} />
                   </div>
                 )}
               </div>
-            )}
+            </div>
+          )}
+        </div>
+
+        {/* Network Functions Status - Only show when UE is connected */}
+        {ueStatus === "started" && (
+          <div>
+            <h3 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
+              Network Functions Status
+            </h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                {
+                  name: "Shared gNB",
+                  status: "active",
+                  description: "Radio Access Network",
+                },
+                {
+                  name: "5G Core",
+                  status: "active", 
+                  description: "Core Network Functions",
+                },
+                {
+                  name: "AMF",
+                  status: "active",
+                  description: "Access and Mobility Management",
+                },
+                {
+                  name: "SMF",
+                  status: "active",
+                  description: "Session Management",
+                },
+                {
+                  name: "UPF",
+                  status: "active",
+                  description: "User Plane Function",
+                },
+                {
+                  name: "AUSF",
+                  status: "active",
+                  description: "Authentication Server",
+                },
+                {
+                  name: "UDM",
+                  status: "active",
+                  description: "Unified Data Management",
+                },
+                {
+                  name: "PCF",
+                  status: "active",
+                  description: "Policy Control",
+                },
+              ].map((nf) => (
+                <div
+                  key={nf.name}
+                  className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold text-gray-900 dark:text-white">
+                      {nf.name}
+                    </h4>
+                    <div className="h-2 w-2 rounded-full bg-green-500"></div>
+                  </div>
+                  <p className="text-xs text-gray-600 dark:text-gray-400">
+                    {nf.description}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
-          </CardContent>
-        </Card>
+        )}
       </div>
     </DashboardLayout>
   );

@@ -56,7 +56,7 @@ export default function ProfilePage() {
   const handleSave = () => {
     setProfileData(tempProfileData);
     setIsEditing(false);
-    // Here you would typically save to a backend
+    // Profile saved (integrate with your backend API)
     alert("Profile updated successfully!");
   };
 

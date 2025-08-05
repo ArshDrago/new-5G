@@ -1,33 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 5G Core Network Frontend
+
+This is a Next.js frontend application for managing and monitoring 5G core network operations.
 
 ## Getting Started
 
-First, run the development server:
+First, install dependencies and run the development server:
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The application will be available at http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Features
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- 5G Core Network Management Interface
+- UE Connection and Testing Dashboard
+- Network Slicing Configuration
+- Packet Capture Analysis
+- RAN Configuration Management
 
-## Learn More
+## Backend Integration
 
-To learn more about Next.js, take a look at the following resources:
+This frontend requires integration with your separate 5G backend repository to enable full functionality. The backend handles:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- 5G core network operations
+- UE simulation and management
+- Packet capture and analysis
+- Network configuration and monitoring
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Development
+
+You can start editing the pages by modifying files in the `src/app/` directory. The application auto-updates as you edit files.
+
+This project uses modern web technologies:
+- Next.js 14 with App Router
+- TypeScript for type safety
+- Tailwind CSS for styling
+- React components for UI
 
 ## Deploy on Vercel
 

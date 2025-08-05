@@ -16,17 +16,16 @@ export default function SigninWithPassword({
 }: SigninWithPasswordProps) {
   const { setSignedIn, setIsLoading, setIsInitializing } = useAuth();
   const router = useRouter();
-  const [data, setData] = useState({
-    email: process.env.NEXT_PUBLIC_DEMO_USER_MAIL || "",
-    password: process.env.NEXT_PUBLIC_DEMO_USER_PASS || "",
-    remember: false,
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
   });
 
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setData({
-      ...data,
+    setFormData({
+      ...formData,
       [e.target.name]: e.target.value,
     });
   };
@@ -56,7 +55,7 @@ export default function SigninWithPassword({
         placeholder="Enter your email"
         name="email"
         handleChange={handleChange}
-        value={data.email}
+        value={formData.email}
         icon={<EmailIcon />}
       />
 
@@ -67,7 +66,7 @@ export default function SigninWithPassword({
         placeholder="Enter your password"
         name="password"
         handleChange={handleChange}
-        value={data.password}
+        value={formData.password}
         icon={<PasswordIcon />}
       />
 

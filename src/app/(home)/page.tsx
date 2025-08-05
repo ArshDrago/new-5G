@@ -1,759 +1,304 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import GetStartedButton from "@/components/GetStartedButton";
-import { ThemeToggleSwitch } from "@/components/Layouts/header/theme-toggle";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { ChevronDownIcon, ChevronRightIcon, ArrowRightIcon, CheckCircleIcon, PlayIcon, WifiIcon, ServerIcon, RadioIcon, NetworkIcon, MonitorIcon } from "lucide-react";
 import Link from "next/link";
+import { ThemeToggleSwitch } from "@/components/Layouts/header/theme-toggle";
 
-export default function Home() {
-  const router = useRouter();
-  const [scrollY, setScrollY] = useState(0);
-
-  // Optimized navigation handler with useCallback
-  const handleGetStarted = useCallback(() => {
-    router.push("/setup");
-  }, [router]);
-
-  // Prefetch the setup page on component mount to reduce navigation delay
-  useEffect(() => {
-    router.prefetch("/setup");
-  }, [router]);
-
-  useEffect(() => {
-    let ticking = false;
-    const handleScroll = () => {
-      if (!ticking) {
-        requestAnimationFrame(() => {
-          setScrollY(window.scrollY);
-          ticking = false;
-        });
-        ticking = true;
-      }
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+// Tooltip component
+function Tooltip({ children, content }: { children: React.ReactNode; content: string }) {
+  const [isVisible, setIsVisible] = useState(false);
 
   return (
-    <>
-      {/* Hero Section */}
-      <div className="relative min-h-screen bg-gradient-to-br from-gray-1 via-white to-blue-light-5 dark:from-dark dark:via-dark-2 dark:to-dark-3">
-        {/* Theme Toggle - Fixed Position */}
-        <div className="absolute top-6 right-6 z-50">
-          <ThemeToggleSwitch />
+    <div 
+      className="relative inline-block"
+      onMouseEnter={() => setIsVisible(true)}
+      onMouseLeave={() => setIsVisible(false)}
+    >
+      {children}
+      {isVisible && (
+        <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-sm rounded-lg shadow-lg z-10 whitespace-nowrap max-w-xs">
+          {content}
+          <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
         </div>
+      )}
+    </div>
+  );
+}
 
-        {/* Background decorative elements */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute -top-4 -right-4 h-72 w-72 rounded-full bg-primary/5 dark:bg-primary/20 blur-3xl"></div>
-          <div className="absolute top-1/3 -left-8 h-64 w-64 rounded-full bg-blue-light-4/30 dark:bg-blue-light-4/30 blur-2xl"></div>
-          <div className="absolute bottom-1/4 right-1/3 h-48 w-48 rounded-full bg-green-light-6/40 dark:bg-green-light-6/30 blur-xl"></div>
+// Animated Counter Component
+function AnimatedCounter({ target, duration = 2000 }: { target: number; duration?: number }) {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    let startTime: number;
+    const animate = (currentTime: number) => {
+      if (!startTime) startTime = currentTime;
+      const progress = Math.min((currentTime - startTime) / duration, 1);
+      setCount(Math.floor(progress * target));
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      }
+    };
+    requestAnimationFrame(animate);
+  }, [target, duration]);
+
+  return <span>{count}</span>;
+}
+
+// FAQ Accordion Item
+function FAQItem({ question, answer }: { question: string; answer: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <div className="border border-gray-200 dark:border-gray-700 rounded-lg">
+      <button
+        className="w-full px-6 py-4 text-left flex justify-between items-center hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        <span className="font-medium">{question}</span>
+        {isOpen ? (
+          <ChevronDownIcon className="w-5 h-5 text-gray-500" />
+        ) : (
+          <ChevronRightIcon className="w-5 h-5 text-gray-500" />
+        )}
+      </button>
+      {isOpen && (
+        <div className="px-6 pb-4 text-gray-600 dark:text-gray-300">
+          {answer}
         </div>
+      )}
+    </div>
+  );
+}
 
-        {/* Hero Content */}
-        <div className="relative z-10 flex min-h-screen items-center justify-center px-6 py-20">
-          <div className="mx-auto max-w-4xl text-center">
-            {/* Main Title */}
-            <h1 className="mb-6 text-heading-1 font-bold leading-tight text-dark dark:text-white lg:text-[72px] lg:leading-[84px]">
-              <span
-                className="text-primary dark:text-primary"
-                style={{ textShadow: "0 0 22px rgb(87 80 241 / 0.6)" }}
-              >
-                5G SA Core
-              </span>
-              <br />& Network Slicing
-            </h1>
+// Animated Feature Card
+export default function HomePage() {
+  const handleGetStarted = () => {
+    // Add navigation logic here if needed
+  };
 
-            <p className="mb-12 max-w-3xl text-body-2xlg leading-relaxed text-dark-4 dark:text-gray-1 lg:text-xl lg:leading-8 text-center mx-auto">
-              Explore the future of telecommunications with 5G Standalone and
-              Network Slicing. Learn how to simulate these cutting-edge
-              technologies using UERANSIM and RFsim through hands-on experience
-              with virtual 5G networks.
-            </p>
-
-            {/* Feature highlights */}
-            <div className="mb-12 grid grid-cols-1 gap-6 md:grid-cols-3">
-              <div className="rounded-xl bg-white/80 dark:bg-dark-2/80 p-6 shadow-card backdrop-blur-sm">
-                <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <svg
-                    className="h-6 w-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
-                    />
-                  </svg>
-                </div>
-                <h3 className="mb-2 text-lg font-semibold text-dark dark:text-white">
-                  5G SA Core
-                </h3>
-                <p className="text-sm text-dark-4 dark:text-gray-4">
-                  Cloud-native, service-based architecture for next-gen networks
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-white/80 dark:bg-dark-2/80 p-6 shadow-card backdrop-blur-sm">
-                <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-lg bg-green-light-6 dark:bg-green-DEFAULT/20 text-green-DEFAULT">
-                  <svg
-                    className="h-6 w-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"
-                    />
-                  </svg>
-                </div>
-                <h3 className="mb-2 text-lg font-semibold text-dark dark:text-white">
-                  Network Slicing
-                </h3>
-                <p className="text-sm text-dark-4 dark:text-gray-4">
-                  Isolated virtual networks for diverse service requirements
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-white/80 dark:bg-dark-2/80 p-6 shadow-card backdrop-blur-sm">
-                <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-lg bg-blue-light-5 text-blue-DEFAULT">
-                  <svg
-                    className="h-6 w-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"
-                    />
-                  </svg>
-                </div>
-                <h3 className="mb-2 text-lg font-semibold text-dark dark:text-white">
-                  Hands-on Simulation
-                </h3>
-                <p className="text-sm text-dark-4 dark:text-gray-1">
-                  Virtual lab experience with UERANSIM and RFsim
-                </p>
-              </div>
-            </div>
-
-            <p className="mb-8 text-lg text-dark-4 dark:text-gray-2">
-              Scroll down to explore the technology
-            </p>
-            <div className="flex justify-center">
-              <div className="animate-bounce">
-                <svg
-                  className="w-6 h-6 text-primary"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 14l-7 7m0 0l-7-7m7 7V3"
-                  />
-                </svg>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom gradient fade */}
-        <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-white to-transparent dark:from-dark-2"></div>
+  return (
+    <div className="page-scroll">
+      {/* Simple Theme Toggle */}
+      <div className="fixed top-6 right-6 z-50">
+        <ThemeToggleSwitch />
       </div>
 
-      {/* Advanced 5G Network Visualization Section */}
-      <section className="relative py-32 bg-gradient-to-b from-white to-gray-1 dark:from-dark-2 dark:to-dark-3 overflow-hidden">
-        <div className="absolute inset-0">
-          {/* Advanced Network Background */}
-          <div className="absolute inset-0 opacity-20 dark:opacity-30">
-            <div
-              className="absolute w-96 h-96 border border-primary/20 rounded-full"
-              style={{
-                top: "10%",
-                left: "5%",
-                transform: `rotate(${scrollY * 0.1}deg) scale(${1 + scrollY * 0.0001})`,
-              }}
-            />
-            <div
-              className="absolute w-80 h-80 border border-green-DEFAULT/20 rounded-full"
-              style={{
-                top: "30%",
-                right: "10%",
-                transform: `rotate(${-scrollY * 0.15}deg) scale(${1 + scrollY * 0.0001})`,
-              }}
-            />
-            <div
-              className="absolute w-64 h-64 border border-blue-DEFAULT/20 rounded-full"
-              style={{
-                bottom: "20%",
-                left: "20%",
-                transform: `rotate(${scrollY * 0.08}deg) scale(${1 + scrollY * 0.0001})`,
-              }}
-            />
-          </div>
-
-          {/* Enhanced Network Nodes */}
-          <div
-            className="absolute group cursor-pointer"
-            style={{
-              top: "20%",
-              left: "12%",
-              transform: `translateY(${scrollY * 0.1}px)`,
-            }}
-          >
-            <div className="relative">
-              <div className="w-8 h-8 bg-gradient-to-br from-primary to-blue-DEFAULT rounded-full shadow-lg transform transition-all duration-300 group-hover:scale-125">
-                <div className="absolute inset-0 bg-white/20 rounded-full animate-ping"></div>
-                <div className="absolute inset-2 bg-white/80 dark:bg-dark-2/80 rounded-full flex items-center justify-center">
-                  <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
-                </div>
-              </div>
-              <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-primary/90 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                Base Station Alpha
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="absolute group cursor-pointer"
-            style={{
-              top: "55%",
-              left: "18%",
-              transform: `translateY(${scrollY * -0.05}px)`,
-            }}
-          >
-            <div className="relative">
-              <div className="w-6 h-6 bg-gradient-to-br from-green-DEFAULT to-green-light-2 rounded-full shadow-lg transform transition-all duration-300 group-hover:scale-125">
-                <div
-                  className="absolute inset-0 bg-white/20 rounded-full animate-ping"
-                  style={{ animationDelay: "0.5s" }}
-                ></div>
-                <div className="absolute inset-1 bg-white/80 dark:bg-dark-2/80 rounded-full flex items-center justify-center">
-                  <div
-                    className="w-2 h-2 bg-green-DEFAULT rounded-full animate-pulse"
-                    style={{ animationDelay: "0.5s" }}
-                  ></div>
-                </div>
-              </div>
-              <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-green-DEFAULT/90 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                Edge Node Beta
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="absolute group cursor-pointer"
-            style={{
-              top: "35%",
-              right: "15%",
-              transform: `translateY(${scrollY * 0.08}px)`,
-            }}
-          >
-            <div className="relative">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-DEFAULT to-blue-light-2 rounded-full shadow-lg transform transition-all duration-300 group-hover:scale-125">
-                <div
-                  className="absolute inset-0 bg-white/20 rounded-full animate-ping"
-                  style={{ animationDelay: "1s" }}
-                ></div>
-                <div className="absolute inset-2 bg-white/80 dark:bg-dark-2/80 rounded-full flex items-center justify-center">
-                  <div
-                    className="w-3 h-3 bg-blue-DEFAULT rounded-full animate-pulse"
-                    style={{ animationDelay: "1s" }}
-                  ></div>
-                </div>
-              </div>
-              <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-blue-DEFAULT/90 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                Core Gateway
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="absolute group cursor-pointer"
-            style={{
-              top: "65%",
-              right: "8%",
-              transform: `translateY(${scrollY * -0.12}px)`,
-            }}
-          >
-            <div className="relative">
-              <div className="w-5 h-5 bg-gradient-to-br from-orange-light-DEFAULT to-yellow-light-DEFAULT rounded-full shadow-lg transform transition-all duration-300 group-hover:scale-125">
-                <div
-                  className="absolute inset-0 bg-white/20 rounded-full animate-ping"
-                  style={{ animationDelay: "1.5s" }}
-                ></div>
-                <div className="absolute inset-1 bg-white/80 dark:bg-dark-2/80 rounded-full flex items-center justify-center">
-                  <div
-                    className="w-1 h-1 bg-orange-light-DEFAULT rounded-full animate-pulse"
-                    style={{ animationDelay: "1.5s" }}
-                  ></div>
-                </div>
-              </div>
-              <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-orange-light-DEFAULT/90 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                IoT Cluster
-              </div>
-            </div>
-          </div>
-
-          {/* Advanced Connection Lines with Animation */}
-          <svg className="absolute inset-0 w-full h-full opacity-40">
+      {/* Full-Screen Hero Section */}
+      <section className="page-snap relative h-screen flex items-center justify-center overflow-hidden bg-gradient-to-br from-gray-900 via-blue-900 to-black dark:from-black dark:via-gray-900 dark:to-blue-900">
+        {/* Animated Network Background */}
+        <div className="absolute inset-0 overflow-hidden">
+          <svg className="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <linearGradient
-                id="flowGradient1"
-                x1="0%"
-                y1="0%"
-                x2="100%"
-                y2="0%"
-              >
-                <stop offset="0%" stopColor="#5750F1" stopOpacity="0">
-                  <animate
-                    attributeName="stop-opacity"
-                    values="0;1;0"
-                    dur="3s"
-                    repeatCount="indefinite"
-                  />
-                </stop>
-                <stop offset="50%" stopColor="#3C50E0" stopOpacity="1">
-                  <animate
-                    attributeName="stop-opacity"
-                    values="0;1;0"
-                    dur="3s"
-                    repeatCount="indefinite"
-                    begin="0.5s"
-                  />
-                </stop>
-                <stop offset="100%" stopColor="#22AD5C" stopOpacity="0">
-                  <animate
-                    attributeName="stop-opacity"
-                    values="0;1;0"
-                    dur="3s"
-                    repeatCount="indefinite"
-                    begin="1s"
-                  />
-                </stop>
-              </linearGradient>
-              <linearGradient
-                id="flowGradient2"
-                x1="0%"
-                y1="0%"
-                x2="100%"
-                y2="100%"
-              >
-                <stop offset="0%" stopColor="#22AD5C" stopOpacity="0">
-                  <animate
-                    attributeName="stop-opacity"
-                    values="0;1;0"
-                    dur="4s"
-                    repeatCount="indefinite"
-                    begin="1s"
-                  />
-                </stop>
-                <stop offset="50%" stopColor="#2CD673" stopOpacity="1">
-                  <animate
-                    attributeName="stop-opacity"
-                    values="0;1;0"
-                    dur="4s"
-                    repeatCount="indefinite"
-                    begin="1.5s"
-                  />
-                </stop>
-                <stop offset="100%" stopColor="#3C50E0" stopOpacity="0">
-                  <animate
-                    attributeName="stop-opacity"
-                    values="0;1;0"
-                    dur="4s"
-                    repeatCount="indefinite"
-                    begin="2s"
-                  />
-                </stop>
-              </linearGradient>
               <filter id="glow">
-                <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+                <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
                 <feMerge>
-                  <feMergeNode in="coloredBlur" />
-                  <feMergeNode in="SourceGraphic" />
+                  <feMergeNode in="coloredBlur"/>
+                  <feMergeNode in="SourceGraphic"/>
                 </feMerge>
               </filter>
             </defs>
 
-            {/* Dynamic data flow paths */}
-            <path
-              d="M 120 150 Q 300 80 520 200 Q 700 320 850 250"
-              stroke="url(#flowGradient1)"
-              strokeWidth="3"
-              fill="none"
-              filter="url(#glow)"
-              strokeDasharray="20,10"
-            >
-              <animate
-                attributeName="stroke-dashoffset"
-                values="0;-30;0"
-                dur="2s"
-                repeatCount="indefinite"
+            {/* Static Network Pattern - no random values to avoid hydration issues */}
+            {Array.from({ length: 50 }).map((_, i) => (
+              <line
+                key={i}
+                x1={`${(i * 17) % 100}%`}
+                y1={`${(i * 23) % 100}%`}
+                x2={`${(i * 31) % 100}%`}
+                y2={`${(i * 37) % 100}%`}
+                stroke="rgba(59, 130, 246, 0.3)"
+                strokeWidth="1"
+                filter="url(#glow)"
+                className="animate-pulse"
+                style={{ animationDelay: `${(i % 3)}s`, animationDuration: `${2 + (i % 3)}s` }}
               />
-            </path>
+            ))}
 
-            <path
-              d="M 180 420 Q 350 280 580 380 Q 750 480 880 320"
-              stroke="url(#flowGradient2)"
-              strokeWidth="2"
-              fill="none"
-              filter="url(#glow)"
-              strokeDasharray="15,8"
-            >
-              <animate
-                attributeName="stroke-dashoffset"
-                values="0;-23;0"
-                dur="3s"
-                repeatCount="indefinite"
-                begin="0.5s"
+            {/* Network Nodes */}
+            {Array.from({ length: 30 }).map((_, i) => (
+              <circle
+                key={i}
+                cx={`${(i * 13) % 100}%`}
+                cy={`${(i * 19) % 100}%`}
+                r={2 + (i % 3)}
+                fill="rgba(59, 130, 246, 0.6)"
+                filter="url(#glow)"
+                className="animate-pulse"
+                style={{ animationDelay: `${(i % 2)}s` }}
               />
-            </path>
-
-            <path
-              d="M 100 300 Q 250 200 400 320 Q 600 440 780 350"
-              stroke="url(#flowGradient1)"
-              strokeWidth="2"
-              fill="none"
-              filter="url(#glow)"
-              strokeDasharray="10,5"
-              opacity="0.7"
-            >
-              <animate
-                attributeName="stroke-dashoffset"
-                values="0;-15;0"
-                dur="2.5s"
-                repeatCount="indefinite"
-                begin="1s"
-              />
-            </path>
+            ))}
           </svg>
+
+          {/* Floating Particles */}
+          <div className="absolute inset-0">
+            {Array.from({ length: 20 }).map((_, i) => (
+              <div
+                key={i}
+                className="absolute w-2 h-2 bg-blue-400 rounded-full opacity-30 animate-float"
+                style={{
+                  left: `${(i * 29) % 100}%`,
+                  top: `${(i * 41) % 100}%`,
+                  animationDelay: `${(i % 5)}s`,
+                  animationDuration: `${3 + (i % 4)}s`
+                }}
+              />
+            ))}
+          </div>
         </div>
 
-        <div className="relative z-10 max-w-6xl mx-auto px-6">
+        {/* Hero Content */}
+        <div className="relative z-10 text-center px-6 max-w-6xl mx-auto">
+          <div className="mb-8">
+            <h1 className="text-6xl md:text-8xl lg:text-9xl font-bold leading-tight">
+              <span className="block text-white mb-4">Build, slice &</span>
+              <span className="block">
+                <span className="text-white">explore </span>
+                <span className="bg-gradient-to-r from-blue-400 via-cyan-400 to-blue-600 bg-clip-text text-transparent animate-pulse">
+                  5G SA
+                </span>
+              </span>
+            </h1>
+          </div>
+
+          <p className="text-2xl md:text-3xl text-blue-200 mb-8 font-light">
+            No radio hardware required.
+          </p>
+
+          <p className="text-lg md:text-xl text-gray-300 mb-12 max-w-4xl mx-auto leading-relaxed">
+            Spin up a cloud-native 5G Core, emulate a gNodeB and UEs with UERANSIM or RFsim,
+            and witness next-generation networking in action—all on your device.
+          </p>
+
+          <Link
+            href="/setup"
+            className="inline-flex items-center gap-3 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-12 py-6 rounded-full font-semibold text-xl transition-all duration-300 transform hover:scale-105 shadow-2xl hover:shadow-blue-500/25"
+          >
+            <PlayIcon className="w-6 h-6" />
+            Start Your 5G Lab
+            <ArrowRightIcon className="w-6 h-6" />
+          </Link>
+
+          <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+            <div className="w-6 h-10 border-2 border-white/30 rounded-full flex justify-center">
+              <div className="w-1 h-3 bg-white/60 rounded-full mt-2 animate-pulse"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* What is 5G and Global Shift */}
+      <section className="page-snap py-20 bg-gradient-to-br from-indigo-50 via-white to-blue-50 dark:from-gray-800 dark:via-gray-900 dark:to-blue-900">
+        <div className="container mx-auto px-6">
           <div className="text-center mb-16">
-            <h2 className="text-heading-3 font-bold text-dark dark:text-white mb-6">
-              Welcome to 5G Network Simulation
+            <h2 className="text-5xl md:text-6xl font-bold text-gray-900 dark:text-white mb-8">
+              The <span className="bg-gradient-to-r from-primary to-blue-600 bg-clip-text text-transparent">5G Revolution</span>
             </h2>
-            <p className="text-xl text-dark-4 dark:text-gray-2 max-w-4xl mx-auto leading-relaxed">
-              This interactive guide will introduce you to{" "}
-              <strong>5G Standalone (5G-SA)</strong> and the concept of{" "}
-              <strong>Network Slicing</strong>, guiding you through the core 5G
-              architecture and how to simulate these technologies using UERANSIM
-              and RFsim.
+            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
+              Understanding why 5G is reshaping our digital world and why every industry is racing to adopt it
             </p>
           </div>
 
-          {/* Advanced 5G Core Visualization */}
-          <div className="relative bg-gradient-to-br from-white via-gray-1/50 to-blue-light-5/30 dark:from-dark-2 dark:via-dark-3/50 dark:to-blue-DEFAULT/10 rounded-3xl shadow-6 p-8 mb-16 border border-gray-3/20 dark:border-gray-6/20">
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-green-DEFAULT/5 dark:from-primary/10 dark:to-green-DEFAULT/10 rounded-3xl"></div>
-
-            <div className="relative z-10">
-              <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-center">
-                {/* UE Devices */}
+          <div className="max-w-7xl mx-auto">
+            <div className="grid lg:grid-cols-2 gap-16 items-center mb-20">
+              <div>
+                <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-6">
+                  What Makes 5G Different?
+                </h3>
                 <div className="space-y-6">
-                  <div className="group cursor-pointer transform transition-all duration-300 hover:scale-105">
-                    <div className="bg-gradient-to-br from-primary/10 to-blue-light-5/50 dark:from-primary/20 dark:to-blue-DEFAULT/20 rounded-xl p-4 border border-primary/20 dark:border-primary/30 shadow-lg">
-                      <div className="flex items-center space-x-3 mb-3">
-                        <div className="w-10 h-10 bg-gradient-to-br from-primary to-blue-DEFAULT rounded-lg flex items-center justify-center shadow-md">
-                          <svg
-                            className="w-5 h-5 text-white"
-                            fill="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path d="M17 2H7c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H7V6h10v10z" />
-                          </svg>
-                        </div>
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-primary mb-1">
-                            UE (User Equipment)
-                          </h3>
-                          <div className="flex space-x-1">
-                            <div className="w-2 h-2 bg-green-DEFAULT rounded-full animate-pulse"></div>
-                            <div
-                              className="w-2 h-2 bg-green-DEFAULT rounded-full animate-pulse"
-                              style={{ animationDelay: "0.2s" }}
-                            ></div>
-                            <div
-                              className="w-2 h-2 bg-green-DEFAULT rounded-full animate-pulse"
-                              style={{ animationDelay: "0.4s" }}
-                            ></div>
-                          </div>
-                        </div>
-                      </div>
-                      <p className="text-sm text-dark-4 dark:text-gray-4">
-                        Simulated 5G devices with active connections
-                      </p>
+                  <div className="flex items-start space-x-4">
+                    <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center mt-1">
+                      <span className="text-blue-600 dark:text-blue-300 font-bold">1</span>
+                    </div>
+                    <div>
+                      <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Ultra-Low Latency</h4>
+                      <p className="text-gray-600 dark:text-gray-300">1ms response time enables real-time applications like autonomous vehicles and remote surgery</p>
                     </div>
                   </div>
-                </div>
-
-                {/* gNodeB */}
-                <div className="space-y-6">
-                  <div className="group cursor-pointer transform transition-all duration-300 hover:scale-105">
-                    <div className="bg-gradient-to-br from-green-light-6/50 to-green-light-7 dark:from-green-DEFAULT/20 dark:to-green-DEFAULT/30 rounded-xl p-4 border border-green-DEFAULT/30 shadow-lg">
-                      <div className="flex items-center space-x-3 mb-3">
-                        <div className="w-10 h-10 bg-gradient-to-br from-green-DEFAULT to-green-light-2 rounded-lg flex items-center justify-center shadow-md">
-                          <svg
-                            className="w-5 h-5 text-white"
-                            fill="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path d="M3,9H17V7H3V9M4,6H16V4H4V6M5,3H15V1H5V3M4,10H16C17.11,10 18,10.89 18,12V20C18,21.11 17.11,22 16,22H4C2.89,22 2,21.11 2,20V12C2,10.89 2.89,10 4,10M4,12V20H16V12H4Z" />
-                          </svg>
-                        </div>
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-green-DEFAULT mb-1">
-                            gNodeB
-                          </h3>
-                          <div className="flex space-x-1">
-                            <div className="w-1 h-4 bg-green-DEFAULT rounded animate-pulse"></div>
-                            <div
-                              className="w-1 h-3 bg-green-light-2 rounded animate-pulse"
-                              style={{ animationDelay: "0.1s" }}
-                            ></div>
-                            <div
-                              className="w-1 h-5 bg-green-DEFAULT rounded animate-pulse"
-                              style={{ animationDelay: "0.2s" }}
-                            ></div>
-                            <div
-                              className="w-1 h-2 bg-green-light-2 rounded animate-pulse"
-                              style={{ animationDelay: "0.3s" }}
-                            ></div>
-                          </div>
-                        </div>
-                      </div>
-                      <p className="text-sm text-dark-4 dark:text-gray-4">
-                        5G base station with radio tower
-                      </p>
+                  <div className="flex items-start space-x-4">
+                    <div className="w-8 h-8 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mt-1">
+                      <span className="text-green-600 dark:text-green-300 font-bold">2</span>
+                    </div>
+                    <div>
+                      <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Massive Connectivity</h4>
+                      <p className="text-gray-600 dark:text-gray-300">Support for 1 million devices per square kilometer, perfect for IoT and smart cities</p>
                     </div>
                   </div>
-                </div>
-
-                {/* 5G Core - Center */}
-                <div className="flex justify-center">
-                  <div className="relative group cursor-pointer">
-                    {/* Main Core */}
-                    <div className="w-40 h-40 relative">
-                      {/* Outer rotating ring */}
-                      <div className="absolute inset-0 rounded-full bg-gradient-to-br from-primary via-blue-DEFAULT to-green-DEFAULT p-1 animate-spin-slow">
-                        <div className="w-full h-full rounded-full bg-white dark:bg-dark-2 flex items-center justify-center">
-                          {/* Inner core */}
-                          <div className="w-28 h-28 rounded-full bg-gradient-to-br from-primary/20 via-blue-DEFAULT/20 to-green-DEFAULT/20 dark:from-primary/30 dark:via-blue-DEFAULT/30 dark:to-green-DEFAULT/30 flex items-center justify-center backdrop-blur-sm border border-white/30">
-                            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary to-blue-DEFAULT flex items-center justify-center shadow-lg relative overflow-hidden">
-                              <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
-                              <span className="text-white font-bold text-sm z-10">
-                                5G Core
-                              </span>
-                              {/* Animated inner particles */}
-                              <div className="absolute top-2 left-2 w-1 h-1 bg-white rounded-full animate-ping"></div>
-                              <div
-                                className="absolute bottom-3 right-3 w-1 h-1 bg-white rounded-full animate-ping"
-                                style={{ animationDelay: "0.5s" }}
-                              ></div>
-                              <div
-                                className="absolute top-1/2 left-1 w-0.5 h-0.5 bg-white rounded-full animate-ping"
-                                style={{ animationDelay: "1s" }}
-                              ></div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Pulsing energy rings */}
-                      <div className="absolute inset-0 w-40 h-40">
-                        <div className="absolute inset-0 border-4 border-primary/20 rounded-full animate-ping"></div>
-                        <div
-                          className="absolute inset-2 border-3 border-blue-DEFAULT/30 rounded-full animate-ping"
-                          style={{ animationDelay: "0.3s" }}
-                        ></div>
-                        <div
-                          className="absolute inset-4 border-2 border-green-DEFAULT/40 rounded-full animate-ping"
-                          style={{ animationDelay: "0.6s" }}
-                        ></div>
-                      </div>
-
-                      {/* Orbiting micro-satellites */}
-                      <div
-                        className="absolute inset-0 animate-spin-slow"
-                        style={{ animationDuration: "8s" }}
-                      >
-                        {/* Control Plane */}
-                        <div
-                          className="absolute -top-2 left-1/2 transform -translate-x-1/2 w-3 h-3 rounded-full shadow-lg border-2 border-white/50"
-                          style={{ backgroundColor: "#5750F1" }}
-                        ></div>
-                        {/* User Plane */}
-                        <div
-                          className="absolute top-1/2 -right-2 transform -translate-y-1/2 w-3 h-3 rounded-full shadow-lg border-2 border-white/50"
-                          style={{ backgroundColor: "#22AD5C" }}
-                        ></div>
-                        {/* Management Plane */}
-                        <div
-                          className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-3 h-3 rounded-full shadow-lg border-2 border-white/50"
-                          style={{ backgroundColor: "#FF8A65" }}
-                        ></div>
-                      </div>
+                  <div className="flex items-start space-x-4">
+                    <div className="w-8 h-8 bg-purple-100 dark:bg-purple-900 rounded-full flex items-center justify-center mt-1">
+                      <span className="text-purple-600 dark:text-purple-300 font-bold">3</span>
                     </div>
-
-                    {/* Hover tooltip */}
-                    <div className="absolute -top-12 left-1/2 transform -translate-x-1/2 bg-dark/90 text-white text-xs px-3 py-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-20">
-                      Cloud-Native 5G Core Network
-                    </div>
-                  </div>
-                </div>
-
-                {/* Network Functions */}
-                <div className="space-y-6">
-                  <div className="group cursor-pointer transform transition-all duration-300 hover:scale-105">
-                    <div className="bg-gradient-to-br from-blue-light-5/50 to-blue-light-4/30 dark:from-blue-DEFAULT/20 dark:to-blue-DEFAULT/30 rounded-xl p-4 border border-blue-DEFAULT/30 shadow-lg">
-                      <div className="flex items-center space-x-3 mb-3">
-                        <div className="w-10 h-10 bg-gradient-to-br from-blue-DEFAULT to-blue-light-2 rounded-lg flex items-center justify-center shadow-md">
-                          <svg
-                            className="w-5 h-5 text-white"
-                            fill="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path d="M12,2C6.48,2 2,6.48 2,12C2,17.52 6.48,22 12,22C17.52,22 22,17.52 22,12C22,6.48 17.52,2 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6Z" />
-                          </svg>
-                        </div>
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-blue-DEFAULT mb-1">
-                            AMF/SMF/UPF
-                          </h3>
-                          <div className="flex space-x-2">
-                            <div className="w-3 h-1 bg-blue-DEFAULT rounded animate-pulse"></div>
-                            <div
-                              className="w-2 h-1 bg-blue-light-2 rounded animate-pulse"
-                              style={{ animationDelay: "0.2s" }}
-                            ></div>
-                            <div
-                              className="w-4 h-1 bg-blue-DEFAULT rounded animate-pulse"
-                              style={{ animationDelay: "0.4s" }}
-                            ></div>
-                          </div>
-                        </div>
-                      </div>
-                      <p className="text-sm text-dark-4 dark:text-gray-4">
-                        Core network functions
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Network Slices */}
-                <div className="space-y-6">
-                  <div className="group cursor-pointer transform transition-all duration-300 hover:scale-105">
-                    <div className="bg-gradient-to-br from-orange-light-DEFAULT/20 to-yellow-light-4/30 dark:from-orange-light-DEFAULT/30 dark:to-yellow-light-DEFAULT/20 rounded-xl p-4 border border-orange-light-DEFAULT/30 shadow-lg">
-                      <div className="flex items-center space-x-3 mb-3">
-                        <div className="w-10 h-10 bg-gradient-to-br from-orange-light-DEFAULT to-yellow-light-DEFAULT rounded-lg flex items-center justify-center shadow-md">
-                          <svg
-                            className="w-5 h-5 text-white"
-                            fill="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path d="M12,2L2,7L12,12L22,7L12,2M2,17L12,22L22,17M2,12L12,17L22,12" />
-                          </svg>
-                        </div>
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-orange-light-DEFAULT mb-1">
-                            Network Slices
-                          </h3>
-                          <div className="grid grid-cols-3 gap-1">
-                            <div className="h-1 bg-red-DEFAULT rounded animate-pulse"></div>
-                            <div
-                              className="h-1 bg-green-DEFAULT rounded animate-pulse"
-                              style={{ animationDelay: "0.3s" }}
-                            ></div>
-                            <div
-                              className="h-1 bg-blue-DEFAULT rounded animate-pulse"
-                              style={{ animationDelay: "0.6s" }}
-                            ></div>
-                          </div>
-                        </div>
-                      </div>
-                      <p className="text-sm text-dark-4 dark:text-gray-4">
-                        Isolated virtual networks
-                      </p>
+                    <div>
+                      <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Enhanced Speeds</h4>
+                      <p className="text-gray-600 dark:text-gray-300">Up to 20Gbps download speeds - download 4K movies in seconds</p>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Data flow indicators - Enhanced Legend */}
-              <div className="mt-8 flex justify-center items-center space-x-6">
-                <div className="flex items-center space-x-3 bg-white/80 dark:bg-dark-2/80 backdrop-blur-sm rounded-lg px-4 py-3 shadow-md border border-primary/30 hover:scale-105 transition-transform duration-200">
-                  <div className="relative">
-                    <div
-                      className="w-3 h-3 rounded-full shadow-lg border-2 border-white/70 animate-pulse"
-                      style={{ backgroundColor: "#5750F1" }}
-                    ></div>
-                    <div
-                      className="absolute inset-0 rounded-full animate-ping opacity-30"
-                      style={{ backgroundColor: "#5750F1" }}
-                    ></div>
+              <div className="relative">
+                <div className="bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl p-8 text-white">
+                  <h4 className="text-2xl font-bold mb-6">Global 5G Adoption</h4>
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center">
+                      <span>Commercial Networks</span>
+                      <span className="font-bold">200+ Countries</span>
+                    </div>
+                    <div className="w-full bg-white/20 rounded-full h-2">
+                      <div className="bg-white h-2 rounded-full" style={{width: '85%'}}></div>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span>5G Devices Shipped</span>
+                      <span className="font-bold">500M+ Units</span>
+                    </div>
+                    <div className="w-full bg-white/20 rounded-full h-2">
+                      <div className="bg-white h-2 rounded-full" style={{width: '70%'}}></div>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span>Enterprise Adoption</span>
+                      <span className="font-bold">60% Growth</span>
+                    </div>
+                    <div className="w-full bg-white/20 rounded-full h-2">
+                      <div className="bg-white h-2 rounded-full" style={{width: '60%'}}></div>
+                    </div>
                   </div>
-                  <span className="text-sm font-semibold text-primary dark:text-primary">
-                    Control Plane
-                  </span>
                 </div>
-                <div className="flex items-center space-x-3 bg-white/80 dark:bg-dark-2/80 backdrop-blur-sm rounded-lg px-4 py-3 shadow-md border border-green-DEFAULT/30 hover:scale-105 transition-transform duration-200">
-                  <div className="relative">
-                    <div
-                      className="w-3 h-3 rounded-full shadow-lg border-2 border-white/70 animate-pulse"
-                      style={{
-                        backgroundColor: "#22AD5C",
-                        animationDelay: "0.3s",
-                      }}
-                    ></div>
-                    <div
-                      className="absolute inset-0 rounded-full animate-ping opacity-30"
-                      style={{
-                        backgroundColor: "#22AD5C",
-                        animationDelay: "0.3s",
-                      }}
-                    ></div>
+              </div>
+            </div>
+
+            <div className="text-center">
+              <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-8">
+                Industries Being Transformed
+              </h3>
+              <div className="grid md:grid-cols-4 gap-8">
+                <div className="text-center">
+                  <div className="w-16 h-16 bg-red-100 dark:bg-red-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span className="text-2xl">🏥</span>
                   </div>
-                  <span className="text-sm font-semibold text-green-DEFAULT dark:text-green-DEFAULT">
-                    User Plane
-                  </span>
+                  <h4 className="font-semibold text-gray-900 dark:text-white">Healthcare</h4>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Remote surgery & diagnostics</p>
                 </div>
-                <div
-                  className="flex items-center space-x-3 bg-white/80 dark:bg-dark-2/80 backdrop-blur-sm rounded-lg px-4 py-3 shadow-md border hover:scale-105 transition-transform duration-200"
-                  style={{ borderColor: "rgba(255, 138, 101, 0.3)" }}
-                >
-                  <div className="relative">
-                    <div
-                      className="w-3 h-3 rounded-full shadow-lg border-2 border-white/70 animate-pulse"
-                      style={{
-                        backgroundColor: "#FF8A65",
-                        animationDelay: "0.6s",
-                      }}
-                    ></div>
-                    <div
-                      className="absolute inset-0 rounded-full animate-ping opacity-30"
-                      style={{
-                        backgroundColor: "#FF8A65",
-                        animationDelay: "0.6s",
-                      }}
-                    ></div>
+                <div className="text-center">
+                  <div className="w-16 h-16 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span className="text-2xl">🚗</span>
                   </div>
-                  <span className="text-sm font-semibold text-orange-light-DEFAULT dark:text-orange-light-DEFAULT">
-                    Management Plane
-                  </span>
+                  <h4 className="font-semibold text-gray-900 dark:text-white">Automotive</h4>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Autonomous vehicles</p>
+                </div>
+                <div className="text-center">
+                  <div className="w-16 h-16 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span className="text-2xl">🏭</span>
+                  </div>
+                  <h4 className="font-semibold text-gray-900 dark:text-white">Manufacturing</h4>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Industry 4.0 & automation</p>
+                </div>
+                <div className="text-center">
+                  <div className="w-16 h-16 bg-purple-100 dark:bg-purple-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span className="text-2xl">🎮</span>
+                  </div>
+                  <h4 className="font-semibold text-gray-900 dark:text-white">Entertainment</h4>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">AR/VR & cloud gaming</p>
                 </div>
               </div>
             </div>
@@ -761,583 +306,513 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Main Content Sections */}
-      <div className="bg-white dark:bg-dark-2">
-        {/* What is 5G-SA Section */}
-        <section className="py-20 px-6">
-          <div className="max-w-4xl mx-auto">
-            <div className="mb-12">
-              <h2 className="text-heading-2 font-bold text-dark dark:text-white mb-8">
-                What is 5G-SA?
-              </h2>
-              <div className="bg-gradient-to-r from-primary/5 to-blue-light-5 dark:from-primary/10 dark:to-blue-DEFAULT/10 rounded-2xl p-8">
-                <p className="text-lg leading-relaxed text-dark-4 dark:text-gray-3 mb-6">
-                  <strong>5G Standalone (5G-SA)</strong> refers to a 5G network
-                  deployment that uses a{" "}
-                  <strong>5G New Radio (NR) access network</strong> and a new{" "}
-                  <strong>cloud-native 5G Core</strong>, without reliance on a
-                  4G/LTE core network.
-                </p>
-                <p className="text-lg leading-relaxed text-dark-4 dark:text-gray-1 mb-6">
-                  In contrast, early &quot;Non-Standalone&quot; (NSA) 5G
-                  deployments bolted 5G radios onto existing 4G cores, meaning
-                  the 5G radio was still anchored by 4G for control signaling.
-                  With 5G-SA, the 5G network can truly &quot;stand alone&quot; –
-                  the <strong>gNodeB (5G base station)</strong> connects
-                  directly to the 5G core.
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-                  <div className="bg-red-light-6 dark:bg-red-DEFAULT/40 rounded-lg p-6 border border-red-DEFAULT/20 dark:border-red-DEFAULT/60">
-                    <h3 className="font-semibold text-red-DEFAULT dark:text-red-light-DEFAULT mb-3">
-                      NSA (Non-Standalone)
-                    </h3>
-                    <ul className="space-y-2 text-sm text-dark-4 dark:text-gray-1">
-                      <li>• 4G eNodeB handles control tasks</li>
-                      <li>• 5G cell primarily boosts data throughput</li>
-                      <li>• Still anchored by 4G core</li>
-                      <li>• Limited 5G capabilities</li>
-                    </ul>
-                  </div>
-                  <div className="bg-green-light-7 dark:bg-green-DEFAULT/40 rounded-lg p-6 border border-green-DEFAULT/20 dark:border-green-DEFAULT/60">
-                    <h3 className="font-semibold text-green-DEFAULT dark:text-green-light-DEFAULT mb-3">
-                      SA (Standalone)
-                    </h3>
-                    <ul className="space-y-2 text-sm text-dark-4 dark:text-gray-1">
-                      <li>• 5G NR cell handles both control and data</li>
-                      <li>• Direct connection to 5G core</li>
-                      <li>• Enables URLLC and mMTC</li>
-                      <li>• Full 5G feature set available</li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Network Slicing Section */}
-        <section className="py-20 px-6 bg-gray-1 dark:bg-dark-3">
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-heading-2 font-bold text-dark dark:text-white mb-8">
-              What is Network Slicing?
-            </h2>
-            <div className="bg-gradient-to-br from-white via-blue-light-5/10 to-green-light-6/20 dark:bg-gradient-to-br dark:from-dark-2 dark:via-blue-DEFAULT/10 dark:to-green-DEFAULT/20 rounded-2xl p-8 shadow-6 border border-blue-light-5/20 dark:border-blue-DEFAULT/30">
-              <p className="text-lg leading-relaxed text-dark-4 dark:text-gray-1 mb-6">
-                Network slicing is a key feature of 5G that allows a single
-                physical network to be <strong>&quot;sliced&quot;</strong>
-                into multiple virtual networks tailored to different services or
-                customer needs. Each slice has its own isolated resources and
-                characteristics.
-              </p>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-                <div className="text-center">
-                  <div className="bg-blue-light-5 dark:bg-blue-DEFAULT/20 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
-                    <span className="text-blue-DEFAULT dark:text-blue-light-2 font-bold">
-                      eMBB
-                    </span>
-                  </div>
-                  <h3 className="font-semibold text-dark dark:text-white mb-2">
-                    Enhanced Mobile Broadband
-                  </h3>
-                  <p className="text-sm text-dark-4 dark:text-gray-1">
-                    High data-rate services like 4K video streaming
-                  </p>
-                </div>
-
-                <div className="text-center">
-                  <div className="bg-red-light-6 dark:bg-red-DEFAULT/20 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
-                    <span className="text-red-DEFAULT dark:text-red-light-2 font-bold">
-                      URLLC
-                    </span>
-                  </div>
-                  <h3 className="font-semibold text-dark dark:text-white mb-2">
-                    Ultra-Reliable Low Latency
-                  </h3>
-                  <p className="text-sm text-dark-4 dark:text-gray-1">
-                    Mission-critical applications like autonomous driving
-                  </p>
-                </div>
-
-                <div className="text-center">
-                  <div className="bg-green-light-6 dark:bg-green-DEFAULT/20 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
-                    <span className="text-green-DEFAULT dark:text-green-light-2 font-bold">
-                      mMTC
-                    </span>
-                  </div>
-                  <h3 className="font-semibold text-dark dark:text-white mb-2">
-                    Massive Machine-Type Communications
-                  </h3>
-                  <p className="text-sm text-dark-4 dark:text-gray-1">
-                    IoT devices in huge numbers
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-8 p-6 bg-gradient-to-r from-primary/5 to-green-light-6/30 dark:from-primary/10 dark:to-green-DEFAULT/10 rounded-lg">
-                <h4 className="font-semibold text-dark dark:text-white mb-2">
-                  Key Benefits
-                </h4>
-                <p className="text-dark-4 dark:text-gray-1">
-                  Network slicing enables 5G to serve enterprise verticals and
-                  new applications without one use case degrading another. Each
-                  slice can have its own Quality of Service (QoS) profile and
-                  security requirements.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Core 5G Architecture Section */}
-        <section className="py-20 px-6">
+      {/* What is 5G Standalone */}
+      <section className="page-snap flex items-center justify-center py-20 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900">
+        <div className="container mx-auto px-6">
           <div className="max-w-6xl mx-auto">
-            <h2 className="text-heading-2 font-bold text-dark dark:text-white mb-8 text-center">
-              Core 5G Architecture
-            </h2>
-            <p className="text-lg text-dark-4 dark:text-gray-1 text-center mb-12 max-w-3xl mx-auto">
-              The 5G core is built on a Service-Based Architecture with many
-              specialized Network Functions (NFs) that work together in a
-              cloud-native environment.
-            </p>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-              <div className="bg-white dark:bg-dark-2 rounded-xl p-6 shadow-card">
-                <div className="bg-primary/10 dark:bg-primary/20 rounded-lg w-12 h-12 flex items-center justify-center mb-4">
-                  <span className="text-primary dark:text-primary-light font-bold text-sm">
-                    AMF
-                  </span>
-                </div>
-                <h3 className="font-semibold text-dark dark:text-white mb-3">
-                  Access and Mobility Management Function
-                </h3>
-                <p className="text-sm text-dark-4 dark:text-gray-1">
-                  Handles device registration, mobility management, and
-                  authentication coordination. The first point of contact in the
-                  core for the gNodeB.
-                </p>
-              </div>
-
-              <div className="bg-white dark:bg-dark-2 rounded-xl p-6 shadow-card">
-                <div className="bg-blue-light-5 dark:bg-blue-DEFAULT/20 rounded-lg w-12 h-12 flex items-center justify-center mb-4">
-                  <span className="text-blue-DEFAULT dark:text-blue-light-2 font-bold text-sm">
-                    SMF
-                  </span>
-                </div>
-                <h3 className="font-semibold text-dark dark:text-white mb-3">
-                  Session Management Function
-                </h3>
-                <p className="text-sm text-dark-4 dark:text-gray-1">
-                  Manages user sessions and handles the setup and teardown of
-                  data connections. Allocates IP addresses and configures the
-                  UPF.
-                </p>
-              </div>
-
-              <div className="bg-white dark:bg-dark-2 rounded-xl p-6 shadow-card">
-                <div className="bg-green-light-6 dark:bg-green-DEFAULT/20 rounded-lg w-12 h-12 flex items-center justify-center mb-4">
-                  <span className="text-green-DEFAULT dark:text-green-light-2 font-bold text-sm">
-                    UPF
-                  </span>
-                </div>
-                <h3 className="font-semibold text-dark dark:text-white mb-3">
-                  User Plane Function
-                </h3>
-                <p className="text-sm text-dark-4 dark:text-gray-1">
-                  The data plane anchor that routes user traffic to the internet
-                  or data network. Applies QoS rules and forwarding for user
-                  packets.
-                </p>
-              </div>
-
-              <div className="bg-gradient-to-br from-white via-orange-light-DEFAULT/5 to-orange-light-DEFAULT/10 dark:bg-gradient-to-br dark:from-dark-2 dark:via-orange-light-DEFAULT/10 dark:to-orange-light-DEFAULT/20 rounded-xl p-6 shadow-card border border-orange-light-DEFAULT/20 hover:shadow-lg transition-all duration-300 group">
-                <div className="bg-gradient-to-br from-orange-light-DEFAULT to-yellow-light-DEFAULT rounded-lg w-12 h-12 flex items-center justify-center mb-4 shadow-md group-hover:scale-110 transition-transform duration-300">
-                  <span className="text-white font-bold text-sm">AUSF</span>
-                  <div className="absolute inset-0 bg-white/20 rounded-lg animate-pulse opacity-0 group-hover:opacity-100"></div>
-                </div>
-                <h3 className="font-semibold text-dark dark:text-white mb-3 flex items-center">
-                  Authentication Server Function
-                  <div className="ml-2 w-2 h-2 bg-orange-light-DEFAULT rounded-full animate-pulse"></div>
-                </h3>
-                <p className="text-sm text-dark-4 dark:text-gray-1">
-                  Dedicated to handling authentication checks. Works with UDM to
-                  authenticate subscriber identity using 5G-AKA or EAP methods.
-                </p>
-                <div className="mt-3 flex space-x-1">
-                  <div className="w-1 h-1 bg-orange-light-DEFAULT rounded-full animate-ping"></div>
-                  <div
-                    className="w-1 h-1 bg-yellow-light-DEFAULT rounded-full animate-ping"
-                    style={{ animationDelay: "0.3s" }}
-                  ></div>
-                  <div
-                    className="w-1 h-1 bg-orange-light-DEFAULT rounded-full animate-ping"
-                    style={{ animationDelay: "0.6s" }}
-                  ></div>
-                </div>
-              </div>
-
-              <div className="bg-gradient-to-br from-white via-yellow-light-4/30 to-yellow-light-DEFAULT/10 dark:bg-gradient-to-br dark:from-dark-2 dark:via-yellow-dark-DEFAULT/10 dark:to-yellow-dark-DEFAULT/20 rounded-xl p-6 shadow-card border border-yellow-dark-DEFAULT/20 hover:shadow-lg transition-all duration-300 group">
-                <div className="bg-gradient-to-br from-yellow-dark-DEFAULT to-yellow-light-DEFAULT rounded-lg w-12 h-12 flex items-center justify-center mb-4 shadow-md group-hover:scale-110 transition-transform duration-300 relative">
-                  <span className="text-white font-bold text-sm z-10">PCF</span>
-                  <div className="absolute inset-0 bg-white/20 rounded-lg animate-pulse opacity-0 group-hover:opacity-100"></div>
-                </div>
-                <h3 className="font-semibold text-dark dark:text-white mb-3 flex items-center">
-                  Policy Control Function
-                  <div className="ml-2 w-2 h-2 bg-yellow-dark-DEFAULT rounded-full animate-pulse"></div>
-                </h3>
-                <p className="text-sm text-dark-4 dark:text-gray-1">
-                  The policy brain of the system. Governs policy and QoS rules
-                  for users, ensuring each slice&apos;s traffic is treated
-                  according to its SLA.
-                </p>
-                <div className="mt-3 flex space-x-1">
-                  <div className="w-1 h-1 bg-yellow-dark-DEFAULT rounded-full animate-ping"></div>
-                  <div
-                    className="w-1 h-1 bg-yellow-light-DEFAULT rounded-full animate-ping"
-                    style={{ animationDelay: "0.3s" }}
-                  ></div>
-                  <div
-                    className="w-1 h-1 bg-yellow-dark-2 rounded-full animate-ping"
-                    style={{ animationDelay: "0.6s" }}
-                  ></div>
-                </div>
-              </div>
-
-              <div className="bg-white dark:bg-dark-2 rounded-xl p-6 shadow-card">
-                <div className="bg-gray-4 dark:bg-gray-6/30 rounded-lg w-12 h-12 flex items-center justify-center mb-4 border dark:border-gray-5">
-                  <span className="text-gray-7 dark:text-gray-1 font-bold text-sm">
-                    NSSF
-                  </span>
-                </div>
-                <h3 className="font-semibold text-dark dark:text-white mb-3">
-                  Network Slice Selection Function
-                </h3>
-                <p className="text-sm text-dark-4 dark:text-gray-1">
-                  Determines which network slice should serve a device based on
-                  subscription and request parameters. Key for network slicing
-                  functionality.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Why Simulate 5G-SA Section */}
-        <section className="py-20 px-6 bg-gray-1 dark:bg-dark-3">
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-heading-2 font-bold text-dark dark:text-white mb-8 text-center">
-              Why Simulate 5G-SA?
-            </h2>
-            <div className="bg-gradient-to-br from-white via-orange-light-DEFAULT/5 to-yellow-light-4/10 dark:bg-gradient-to-br dark:from-dark-2 dark:via-orange-light-DEFAULT/10 dark:to-yellow-light-DEFAULT/20 rounded-2xl p-8 shadow-6 border border-orange-light-DEFAULT/20 dark:border-orange-light-DEFAULT/30">
-              <p className="text-lg text-dark-4 dark:text-gray-1 mb-8 text-center">
-                5G development can be costly and complex – but simulation
-                provides an accessible playground. Create virtual lab setups
-                where you run 5G core software and RAN/UE emulators on standard
-                computers.
+            <div className="text-center mb-16">
+              <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-6">
+                What is <span className="bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">5G Standalone?</span>
+              </h2>
+              <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
+                5G Standalone is a complete, independent 5G network architecture that doesn&apos;t rely on any legacy infrastructure
               </p>
+            </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div>
-                  <h3 className="font-semibold text-dark dark:text-white mb-4 flex items-center">
-                    <div className="w-8 h-8 bg-green-light-6 dark:bg-green-DEFAULT/20 rounded-full flex items-center justify-center mr-3">
-                      <span className="text-green-DEFAULT text-sm">��</span>
+            <div className="grid lg:grid-cols-2 gap-12 items-center mb-16">
+              <div>
+                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+                  Pure 5G Architecture
+                </h3>
+                <div className="space-y-6">
+                  <div className="flex items-start space-x-4">
+                    <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center mt-1 flex-shrink-0">
+                      <ServerIcon className="w-4 h-4 text-blue-600 dark:text-blue-300" />
                     </div>
-                    Cost & Accessibility
-                  </h3>
-                  <p className="text-dark-4 dark:text-gray-1 mb-6">
-                    Real 5G infrastructure is expensive and not readily
-                    available. Simulation tools let anyone experiment with a 5G
-                    core using a normal PC, dramatically lowering the barrier to
-                    entry.
-                  </p>
+                    <div>
+                      <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Native 5G Core Network</h4>
+                      <p className="text-gray-600 dark:text-gray-300">Built from the ground up with Service-Based Architecture (SBA) and cloud-native functions</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start space-x-4">
+                    <div className="w-8 h-8 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mt-1 flex-shrink-0">
+                      <RadioIcon className="w-4 h-4 text-green-600 dark:text-green-300" />
+                    </div>
+                    <div>
+                      <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">New Radio Interface</h4>
+                      <p className="text-gray-600 dark:text-gray-300">Direct 5G NR communication between devices and base stations without 4G dependencies</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start space-x-4">
+                    <div className="w-8 h-8 bg-purple-100 dark:bg-purple-900 rounded-full flex items-center justify-center mt-1 flex-shrink-0">
+                      <NetworkIcon className="w-4 h-4 text-purple-600 dark:text-purple-300" />
+                    </div>
+                    <div>
+                      <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Advanced Features Unlocked</h4>
+                      <p className="text-gray-600 dark:text-gray-300">Network slicing, edge computing, and ultra-low latency applications become possible</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
 
-                  <h3 className="font-semibold text-dark dark:text-white mb-4 flex items-center">
-                    <div className="w-8 h-8 bg-blue-light-5 dark:bg-blue-DEFAULT/20 rounded-full flex items-center justify-center mr-3">
-                      <span className="text-blue-DEFAULT text-sm">🔬</span>
+              <div className="relative">
+                <div className="bg-gradient-to-br from-blue-500 to-cyan-500 rounded-2xl p-8 text-white">
+                  <h4 className="text-2xl font-bold mb-6">Key Capabilities</h4>
+                  <div className="grid grid-cols-2 gap-6">
+                    <div className="text-center">
+                      <div className="text-3xl font-bold">1ms</div>
+                      <div className="text-sm opacity-90">Latency</div>
                     </div>
-                    Safety & Testing
-                  </h3>
-                  <p className="text-dark-4 dark:text-gray-1">
-                    Prototype and test configurations without risking real
-                    networks. Try new network slice configurations or observe
-                    how misbehaving UEs impact the core in a controlled manner.
-                  </p>
+                    <div className="text-center">
+                      <div className="text-3xl font-bold">20Gbps</div>
+                      <div className="text-sm opacity-90">Peak Speed</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-3xl font-bold">1M</div>
+                      <div className="text-sm opacity-90">Devices/km²</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-3xl font-bold">100x</div>
+                      <div className="text-sm opacity-90">Energy Efficient</div>
+                    </div>
+                  </div>
                 </div>
 
-                <div>
-                  <h3 className="font-semibold text-dark dark:text-white mb-4 flex items-center">
-                    <div className="w-8 h-8 bg-orange-light-DEFAULT/20 dark:bg-orange-light-DEFAULT/30 rounded-full flex items-center justify-center mr-3">
-                      <span className="text-orange-light-DEFAULT text-sm">
-                        ⚡
-                      </span>
-                    </div>
-                    Rapid Iteration
-                  </h3>
-                  <p className="text-dark-4 dark:text-gray-1 mb-6">
-                    Full visibility into every message between UE, gNB, and
-                    core. Repeat scenarios quickly and see NAS signaling and
-                    NGAP messages directly in console outputs.
-                  </p>
+                {/* Floating elements */}
+                <div className="absolute -top-4 -right-4 w-8 h-8 bg-yellow-400 rounded-full opacity-80 animate-bounce"></div>
+                <div className="absolute -bottom-2 -left-2 w-6 h-6 bg-pink-400 rounded-full opacity-60 animate-pulse"></div>
+              </div>
+            </div>
 
-                  <h3 className="font-semibold text-dark dark:text-white mb-4 flex items-center">
-                    <div className="w-8 h-8 bg-primary/10 dark:bg-primary/20 rounded-full flex items-center justify-center mr-3">
-                      <span className="text-primary text-sm">🔧</span>
-                    </div>
-                    Feature Development
-                  </h3>
-                  <p className="text-dark-4 dark:text-gray-1">
-                    Build custom 5G applications or MEC services with a
-                    simulated 5G-SA network. Test integration via standard
-                    interfaces as if on a real network.
+            <div className="text-center">
+              <div className="inline-flex items-center space-x-2 bg-white dark:bg-gray-800 rounded-full px-6 py-3 border border-gray-200 dark:border-gray-700">
+                <span className="text-gray-600 dark:text-gray-300">Ready to see the difference?</span>
+                <span className="text-blue-600 dark:text-blue-400">↓</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Why 5G SA Matters - Enhanced Visual Section */}
+      <section id="why-5g-sa" className="page-snap flex items-center justify-center py-12 bg-white dark:bg-gray-900">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-12">
+            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
+              Why 5G Standalone Changes Everything
+            </h2>
+            <p className="text-lg text-gray-600 dark:text-gray-300">
+              The architectural difference that unlocks true 5G potential
+            </p>
+          </div>
+
+          {/* Streamlined Comparison */}
+          <div className="max-w-6xl mx-auto">
+            <div className="grid lg:grid-cols-2 gap-8 mb-12">
+
+              {/* NSA (Old Way) */}
+              <div className="bg-gradient-to-br from-yellow-light-4 to-orange-light-DEFAULT dark:from-yellow-dark/20 dark:to-orange-dark/20 rounded-2xl p-6 border border-stroke dark:border-stroke-dark">
+                <div className="text-center mb-6">
+                  <div className="w-16 h-16 bg-yellow-light-4 dark:bg-yellow-dark/30 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <WifiIcon className="w-8 h-8 text-yellow-DEFAULT dark:text-yellow-dark" />
+                  </div>
+                  <h3 className="text-xl font-bold text-text-primary-DEFAULT dark:text-text-primary-dark mb-1">NSA (4G-Anchored)</h3>
+                  <p className="text-sm text-text-secondary-DEFAULT dark:text-text-secondary-dark">The Transitional Approach</p>
+                </div>
+
+                <div className="space-y-3 mb-4">
+                  <div className="flex items-start space-x-3">
+                    <div className="w-2 h-2 bg-yellow-DEFAULT rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-sm text-text-secondary-DEFAULT dark:text-text-secondary-dark">Relies on 4G EPC for control plane functions</span>
+                  </div>
+                  <div className="flex items-start space-x-3">
+                    <div className="w-2 h-2 bg-orange-DEFAULT rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-sm text-text-secondary-DEFAULT dark:text-text-secondary-dark">Limited access to advanced 5G features</span>
+                  </div>
+                  <div className="flex items-start space-x-3">
+                    <div className="w-2 h-2 bg-yellow-light-DEFAULT rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-sm text-text-secondary-DEFAULT dark:text-text-secondary-dark">Faster deployment using existing infrastructure</span>
+                  </div>
+                  <div className="flex items-start space-x-3">
+                    <div className="w-2 h-2 bg-orange-light-DEFAULT rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-sm text-text-secondary-DEFAULT dark:text-text-secondary-dark">Cannot support network slicing fully</span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-yellow-light-4 dark:bg-yellow-dark/20 rounded-lg">
+                  <p className="text-xs text-text-primary-DEFAULT dark:text-text-primary-dark font-medium">
+                    Still dependent on legacy 4G infrastructure
                   </p>
+                </div>
+              </div>
+
+              {/* SA (New Way) */}
+              <div className="bg-gradient-to-br from-green-light-6 to-green-light-7 dark:from-green-dark/20 dark:to-blue-dark/20 rounded-2xl p-6 border border-stroke dark:border-stroke-dark">
+                <div className="text-center mb-6">
+                  <div className="w-16 h-16 bg-green-light-5 dark:bg-green-dark/30 rounded-full flex items-center justify-center mx-auto mb-3 animate-pulse">
+                    <NetworkIcon className="w-8 h-8 text-green-DEFAULT dark:text-green-dark" />
+                  </div>
+                  <h3 className="text-xl font-bold text-text-primary-DEFAULT dark:text-text-primary-dark mb-1">SA (Pure 5G)</h3>
+                  <p className="text-sm text-text-secondary-DEFAULT dark:text-text-secondary-dark">The Future is Here</p>
+                </div>
+
+                <div className="space-y-3 mb-4">
+                  <div className="flex items-center space-x-3">
+                    <CheckCircleIcon className="w-4 h-4 text-green-DEFAULT" />
+                    <span className="text-sm text-text-secondary-DEFAULT dark:text-text-secondary-dark">Cloud-native 5G Core</span>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <CheckCircleIcon className="w-4 h-4 text-green-DEFAULT" />
+                    <span className="text-sm text-text-secondary-DEFAULT dark:text-text-secondary-dark">Full 5G feature set</span>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <CheckCircleIcon className="w-4 h-4 text-green-DEFAULT" />
+                    <span className="text-sm text-text-secondary-DEFAULT dark:text-text-secondary-dark">Ultra-low latency</span>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <CheckCircleIcon className="w-4 h-4 text-green-DEFAULT" />
+                    <span className="text-sm text-text-secondary-DEFAULT dark:text-text-secondary-dark">Network slicing ready</span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-green-light-5 dark:bg-green-dark/20 rounded-lg">
+                  <p className="text-xs text-text-primary-DEFAULT dark:text-text-primary-dark font-medium">
+                    Unlocks the true potential of 5G technology
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Performance Stats */}
+            <div className="bg-gradient-to-r from-primary to-blue-600 rounded-2xl p-8 text-white text-center">
+              <h3 className="text-2xl font-bold mb-6">5G SA Performance Advantages</h3>
+              <div className="grid md:grid-cols-3 gap-6">
+                <div>
+                  <div className="text-3xl font-bold mb-2">
+                    <AnimatedCounter target={1} />ms
+                  </div>
+                  <p className="text-blue-100">Ultra-low latency</p>
+                </div>
+                <div>
+                  <div className="text-3xl font-bold mb-2">
+                    <AnimatedCounter target={20} />Gbps
+                  </div>
+                  <p className="text-blue-100">Peak data rates</p>
+                </div>
+                <div>
+                  <div className="text-3xl font-bold mb-2">
+                    <AnimatedCounter target={100} />x
+                  </div>
+                  <p className="text-blue-100">More devices per km²</p>
                 </div>
               </div>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Simulation Tools Section */}
-        <section className="py-20 px-6">
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-heading-2 font-bold text-dark dark:text-white mb-8 text-center">
-              Simulating with UERANSIM and RFsim
+      {/* 5G Components Explained */}
+      <section className="page-snap flex items-center justify-center py-20 bg-gray-50 dark:bg-gray-800">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-12">
+            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
+              5G SA Building Blocks
             </h2>
+            <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+              The essential components that make 5G Standalone architecture possible
+            </p>
+          </div>
 
-            <div className="space-y-8">
-              <div className="bg-gradient-to-r from-primary/5 to-blue-light-5 dark:from-primary/10 dark:to-blue-DEFAULT/10 rounded-2xl p-8 border border-primary/20 shadow-lg">
-                <div className="flex items-start space-x-6">
-                  <div className="bg-gradient-to-br from-primary to-blue-DEFAULT rounded-lg p-4 flex-shrink-0 shadow-md relative overflow-hidden">
-                    <div className="absolute inset-0 bg-white/10 rounded-lg"></div>
-                    <h3 className="font-bold text-white text-lg relative z-10">
-                      UERANSIM
-                    </h3>
-                    <div className="absolute top-1 right-1 w-2 h-2 bg-white/60 rounded-full animate-pulse"></div>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-dark dark:text-white mb-3 flex items-center">
-                      Open-Source UE/RAN Simulator
-                      <div className="ml-2 w-2 h-2 bg-primary rounded-full animate-pulse"></div>
-                    </h4>
-                    <p className="text-dark-4 dark:text-gray-1 mb-4">
-                      UERANSIM provides a 5G UE and gNodeB implementation in
-                      software. It can imitate a 5G phone (UE) and a 5G base
-                      station (gNB) on your machine, implementing 5G NR
-                      protocols at a high level.
-                    </p>
-                    <ul className="space-y-2 text-sm text-dark-4 dark:text-gray-1">
-                      <li className="flex items-center">
-                        <div className="w-1 h-1 bg-primary rounded-full mr-2 animate-pulse"></div>
-                        Comprehensive simulation of 5G air interface
-                      </li>
-                      <li className="flex items-center">
-                        <div
-                          className="w-1 h-1 bg-blue-DEFAULT rounded-full mr-2 animate-pulse"
-                          style={{ animationDelay: "0.2s" }}
-                        ></div>
-                        Closely follows 3GPP behavior
-                      </li>
-                      <li className="flex items-center">
-                        <div
-                          className="w-1 h-1 bg-primary rounded-full mr-2 animate-pulse"
-                          style={{ animationDelay: "0.4s" }}
-                        ></div>
-                        Great for end-to-end testing and learning
-                      </li>
-                      <li className="flex items-center">
-                        <div
-                          className="w-1 h-1 bg-blue-DEFAULT rounded-full mr-2 animate-pulse"
-                          style={{ animationDelay: "0.6s" }}
-                        ></div>
-                        Full registration and data flow visibility
-                      </li>
-                    </ul>
-                  </div>
-                </div>
+          <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 hover:shadow-xl transition-all duration-300 cursor-pointer border border-gray-200 dark:border-gray-700 group transform hover:-translate-y-2">
+              <div className="w-16 h-16 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                <ServerIcon className="w-8 h-8 text-blue-600 dark:text-blue-300" />
               </div>
-
-              <div className="bg-gradient-to-r from-green-light-6/30 to-green-light-7 dark:from-green-DEFAULT/10 dark:to-green-DEFAULT/20 rounded-2xl p-8 border border-green-DEFAULT/20 shadow-lg">
-                <div className="flex items-start space-x-6">
-                  <div className="bg-gradient-to-br from-green-DEFAULT to-green-light-2 rounded-lg p-4 flex-shrink-0 shadow-md relative overflow-hidden">
-                    <div className="absolute inset-0 bg-white/10 rounded-lg"></div>
-                    <h3 className="font-bold text-white text-lg relative z-10">
-                      RFsim
-                    </h3>
-                    <div className="absolute top-1 right-1 w-2 h-2 bg-white/60 rounded-full animate-pulse"></div>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-dark dark:text-white mb-3 flex items-center">
-                      Software RF Simulator
-                      <div className="ml-2 w-2 h-2 bg-green-DEFAULT rounded-full animate-pulse"></div>
-                    </h4>
-                    <p className="text-dark-4 dark:text-gray-1 mb-4">
-                      RFsim provides a virtual radio environment—no physical
-                      hardware needed. It scripts NAS/NGAP signaling toward your
-                      5G core for rapid development and testing.
-                    </p>
-                    <ul className="space-y-2 text-sm text-dark-4 dark:text-gray-1">
-                      <li className="flex items-center">
-                        <div className="w-1 h-1 bg-green-DEFAULT rounded-full mr-2 animate-pulse"></div>
-                        No radio hardware required
-                      </li>
-                      <li className="flex items-center">
-                        <div
-                          className="w-1 h-1 bg-green-light-2 rounded-full mr-2 animate-pulse"
-                          style={{ animationDelay: "0.2s" }}
-                        ></div>
-                        Ideal for CI/CD and automated test suites
-                      </li>
-                      <li className="flex items-center">
-                        <div
-                          className="w-1 h-1 bg-green-DEFAULT rounded-full mr-2 animate-pulse"
-                          style={{ animationDelay: "0.4s" }}
-                        ></div>
-                        Scriptable call flows for load testing
-                      </li>
-                      <li className="flex items-center">
-                        <div
-                          className="w-1 h-1 bg-green-light-2 rounded-full mr-2 animate-pulse"
-                          style={{ animationDelay: "0.6s" }}
-                        ></div>
-                        Quick spin-up of multiple UEs via config
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-12 p-8 bg-gradient-to-br from-white via-gray-1/50 to-blue-light-5/20 dark:from-dark-2 dark:via-dark-3/50 dark:to-blue-DEFAULT/10 rounded-2xl shadow-6 border border-gray-3/20 dark:border-gray-6/20">
-              <h3 className="font-semibold text-dark dark:text-white mb-6 text-center text-xl">
-                Complete Setup Architecture
+              <h3 className="text-xl font-bold mb-3 text-gray-900 dark:text-white">
+                <Tooltip content="Access and Mobility Management Function / Session Management Function / User Plane Function">
+                  <span className="border-b border-dotted border-gray-400 cursor-help">
+                    5G Core (AMF / SMF / UPF)
+                  </span>
+                </Tooltip>
               </h3>
-              <div className="flex justify-center">
-                <div className="flex items-center justify-center space-x-8 bg-gradient-to-r from-white/60 via-gray-1/80 to-white/60 dark:from-dark-3/60 dark:via-dark-4/80 dark:to-dark-3/60 rounded-2xl p-8 backdrop-blur-sm shadow-lg border border-white/50 dark:border-gray-6/30">
-                  <div className="text-center group">
-                    <div className="w-20 h-20 bg-gradient-to-br from-primary via-primary/90 to-blue-DEFAULT rounded-full flex items-center justify-center mb-3 shadow-lg transform group-hover:scale-110 transition-all duration-300 relative overflow-hidden">
-                      <div className="absolute inset-0 bg-white/20 rounded-full animate-pulse"></div>
-                      <span className="text-white font-bold text-sm z-10">
-                        5G Core
+              <p className="text-gray-600 dark:text-gray-300 mb-4">
+                The brain, session manager and data anchor of 5G SA.
+              </p>
+              <ul className="text-sm text-gray-500 dark:text-gray-400 space-y-2">
+                <li className="flex items-center"><span className="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>Authentication & mobility</li>
+                <li className="flex items-center"><span className="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>Session management</li>
+                <li className="flex items-center"><span className="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>Data packet routing</li>
+              </ul>
+            </div>
+
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 hover:shadow-xl transition-all duration-300 cursor-pointer border border-gray-200 dark:border-gray-700 group transform hover:-translate-y-2">
+              <div className="w-16 h-16 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                <RadioIcon className="w-8 h-8 text-green-600 dark:text-green-300" />
+              </div>
+              <h3 className="text-xl font-bold mb-3 text-gray-900 dark:text-white">
+                <Tooltip content="next-Generation NodeB - Radio tower with pure 5G New Radio interface">
+                  <span className="border-b border-dotted border-gray-400 cursor-help">
+                    gNodeB (gNB)
+                  </span>
+                </Tooltip>
+              </h3>
+              <p className="text-gray-600 dark:text-gray-300 mb-4">
+                Radio tower that talks pure 5G NR to the core—no LTE anchor.
+              </p>
+              <ul className="text-sm text-gray-500 dark:text-gray-400 space-y-2">
+                <li className="flex items-center"><span className="w-2 h-2 bg-green-500 rounded-full mr-2"></span>5G New Radio interface</li>
+                <li className="flex items-center"><span className="w-2 h-2 bg-green-500 rounded-full mr-2"></span>Massive MIMO support</li>
+                <li className="flex items-center"><span className="w-2 h-2 bg-green-500 rounded-full mr-2"></span>Beamforming capabilities</li>
+              </ul>
+            </div>
+
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 hover:shadow-xl transition-all duration-300 cursor-pointer border border-gray-200 dark:border-gray-700 group transform hover:-translate-y-2">
+              <div className="w-16 h-16 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                <MonitorIcon className="w-8 h-8 text-purple-600 dark:text-purple-300" />
+              </div>
+              <h3 className="text-xl font-bold mb-3 text-gray-900 dark:text-white">User Equipment (UE)</h3>
+              <p className="text-gray-600 dark:text-gray-300 mb-4">
+                Your device connecting to the 5G network with advanced capabilities.
+              </p>
+              <ul className="text-sm text-gray-500 dark:text-gray-400 space-y-2">
+                <li className="flex items-center"><span className="w-2 h-2 bg-purple-500 rounded-full mr-2"></span>5G NR support</li>
+                <li className="flex items-center"><span className="w-2 h-2 bg-purple-500 rounded-full mr-2"></span>Multi-band connectivity</li>
+                <li className="flex items-center"><span className="w-2 h-2 bg-purple-500 rounded-full mr-2"></span>Advanced antenna systems</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Your 5G SA Journey - Simplified */}
+      <section id="journey" className="page-snap py-20">
+        <div className="container mx-auto px-6">
+          <h2 className="text-4xl font-bold text-center mb-12 text-gray-900 dark:text-white">
+            Your 5G SA Journey
+          </h2>
+          <div className="max-w-6xl mx-auto">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {[
+                {
+                  step: "Install Tools",
+                  description: "Set up your development environment and connect to your 5G backend services.",
+                  time: "~2 min",
+                  icon: "🛠️"
+                },
+                {
+                  step: "Deploy Core",
+                  description: "Launch the cloud-native 5G core network functions for complete SA architecture.",
+                  time: "~3 min",
+                  icon: "🚀"
+                },
+                {
+                  step: "Attach gNB",
+                  description: "Connect a virtual gNodeB to establish the radio access network connection.",
+                  time: "~1 min",
+                  icon: "📡"
+                },
+                {
+                  step: "Register UE",
+                  description: "Register User Equipment to connect devices to your 5G network seamlessly.",
+                  time: "~1 min",
+                  icon: "📱"
+                },
+                {
+                  step: "Configure Network",
+                  description: "Set up network parameters and QoS policies for optimal performance.",
+                  time: "~2 min",
+                  icon: "⚙️"
+                },
+                {
+                  step: "Test & Monitor",
+                  description: "Generate traffic and monitor network performance to verify everything works.",
+                  time: "~1 min",
+                  icon: "📊"
+                }
+              ].map((station, index) => (
+                <div key={index} className="relative">
+                  {/* Station */}
+                  <div className="relative bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 border border-gray-200 dark:border-gray-700 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-2">
+                    <div className="text-center mb-4">
+                      <div className="text-4xl mb-3">{station.icon}</div>
+                      <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-white font-bold text-sm mx-auto">
+                        {index + 1}
+                      </div>
+                    </div>
+                    <h3 className="font-bold text-lg mb-3 text-center text-gray-900 dark:text-white">
+                      {station.step}
+                    </h3>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 mb-4 text-center">
+                      {station.description}
+                    </p>
+                    <div className="text-center">
+                      <span className="inline-block bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 px-3 py-1 rounded-full text-sm font-medium">
+                        {station.time}
                       </span>
-                      <div className="absolute top-2 right-2 w-2 h-2 bg-white/60 rounded-full animate-ping"></div>
                     </div>
-                    <span className="text-sm font-medium text-primary dark:text-primary">
-                      Open5GS/free5GC
-                    </span>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <div className="w-8 h-1 bg-gradient-to-r from-primary to-green-DEFAULT rounded animate-pulse"></div>
-                    <div className="text-primary text-xl font-bold">↔</div>
-                    <div className="w-8 h-1 bg-gradient-to-r from-primary to-green-DEFAULT rounded animate-pulse"></div>
-                  </div>
-
-                  <div className="text-center group">
-                    <div className="w-20 h-20 bg-gradient-to-br from-green-DEFAULT via-green-light-2 to-green-DEFAULT rounded-full flex items-center justify-center mb-3 shadow-lg transform group-hover:scale-110 transition-all duration-300 relative overflow-hidden">
-                      <div
-                        className="absolute inset-0 bg-white/20 rounded-full animate-pulse"
-                        style={{ animationDelay: "0.3s" }}
-                      ></div>
-                      <span className="text-white font-bold text-sm z-10">
-                        RAN
-                      </span>
-                      <div
-                        className="absolute top-2 right-2 w-2 h-2 bg-white/60 rounded-full animate-ping"
-                        style={{ animationDelay: "0.3s" }}
-                      ></div>
-                    </div>
-                    <span className="text-sm font-medium text-green-DEFAULT dark:text-green-DEFAULT">
-                      UERANSIM/RFsim
-                    </span>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <div
-                      className="w-8 h-1 bg-gradient-to-r from-green-DEFAULT to-blue-DEFAULT rounded animate-pulse"
-                      style={{ animationDelay: "0.3s" }}
-                    ></div>
-                    <div className="text-green-DEFAULT text-xl font-bold">
-                      ↔
-                    </div>
-                    <div
-                      className="w-8 h-1 bg-gradient-to-r from-green-DEFAULT to-blue-DEFAULT rounded animate-pulse"
-                      style={{ animationDelay: "0.3s" }}
-                    ></div>
-                  </div>
-
-                  <div className="text-center group">
-                    <div className="w-20 h-20 bg-gradient-to-br from-blue-DEFAULT via-blue-light-2 to-blue-DEFAULT rounded-full flex items-center justify-center mb-3 shadow-lg transform group-hover:scale-110 transition-all duration-300 relative overflow-hidden">
-                      <div
-                        className="absolute inset-0 bg-white/20 rounded-full animate-pulse"
-                        style={{ animationDelay: "0.6s" }}
-                      ></div>
-                      <span className="text-white font-bold text-sm z-10">
-                        UE
-                      </span>
-                      <div
-                        className="absolute top-2 right-2 w-2 h-2 bg-white/60 rounded-full animate-ping"
-                        style={{ animationDelay: "0.6s" }}
-                      ></div>
-                    </div>
-                    <span className="text-sm font-medium text-blue-DEFAULT dark:text-blue-DEFAULT">
-                      Virtual devices
-                    </span>
                   </div>
                 </div>
-              </div>
-              <p className="text-center text-dark-4 dark:text-gray-1 mt-8 max-w-2xl mx-auto leading-relaxed">
-                No physical radio required – the entire RAN is virtual, giving
-                you hands-on experience with 5G network procedures, slice
-                selection, and data transfer.
-              </p>
+              ))}
             </div>
-          </div>
-        </section>
+            
 
-        {/* Call to Action Section */}
-        <section className="py-20 px-6 bg-gradient-to-br from-primary/5 via-blue-light-5/50 to-green-light-6/30 dark:from-primary/10 dark:via-blue-DEFAULT/10 dark:to-green-DEFAULT/10">
-          <div className="max-w-4xl mx-auto text-center">
-            <h2 className="text-heading-2 font-bold text-dark dark:text-white mb-6">
-              Ready to Start Your 5G Journey?
+          </div>
+        </div>
+      </section>
+
+      {/* Enhanced CTA Section */}
+      <section className="page-snap flex items-center justify-center bg-gradient-to-br from-primary via-blue-600 to-indigo-700 text-white">
+        <div className="container mx-auto px-6 text-center">
+          <div className="max-w-4xl mx-auto">
+            <h2 className="text-5xl md:text-6xl font-bold mb-8">
+              Ready to Experience
+              <span className="block bg-gradient-to-r from-cyan-300 to-blue-300 bg-clip-text text-transparent">
+                5G SA?
+              </span>
             </h2>
-            <p className="text-xl text-dark-4 dark:text-gray-1 mb-8 max-w-3xl mx-auto">
-              You now have a comprehensive understanding of 5G-SA and network
-              slicing. It&apos;s time to put this knowledge into practice with
-              hands-on simulation exercises using UERANSIM and RFsim.
-            </p>
-            <p className="text-lg text-dark-4 dark:text-gray-1 mb-12">
-              By the end of this simulation experience, you&apos;ll not only
-              understand 5G-SA and network slicing theoretically, but
-              you&apos;ll also have practical experience with them – which is
-              both educational and essential for 5G development.
+
+            <p className="text-xl md:text-2xl mb-12 opacity-90 leading-relaxed">
+              Jump into the interactive environment and start building your own 5G Standalone network.
+              No hardware, no complexity – just pure innovation.
             </p>
 
-            {/* CTA Button */}
-            <div className="flex justify-center">
-              <GetStartedButton onClick={handleGetStarted} />
+            <div className="grid md:grid-cols-3 gap-8 mb-12">
+              <div className="bg-white/10 backdrop-blur-sm rounded-lg p-6">
+                <div className="text-3xl mb-3">⚡</div>
+                <h3 className="font-semibold mb-2">Instant Setup</h3>
+                <p className="text-sm opacity-80">Backend-connected deployment</p>
+              </div>
+              <div className="bg-white/10 backdrop-blur-sm rounded-lg p-6">
+                <div className="text-3xl mb-3">🎯</div>
+                <h3 className="font-semibold mb-2">Real 5G Core</h3>
+                <p className="text-sm opacity-80">Production-grade network functions</p>
+              </div>
+              <div className="bg-white/10 backdrop-blur-sm rounded-lg p-6">
+                <div className="text-3xl mb-3">🔬</div>
+                <h3 className="font-semibold mb-2">Full Control</h3>
+                <p className="text-sm opacity-80">Experiment with configurations</p>
+              </div>
             </div>
 
-            <p className="text-sm text-dark-4 dark:text-gray-1 mt-6">
-              Begin your hands-on 5G network simulation and unlock the full
-              potential of standalone 5G architecture
-            </p>
-          </div>
-        </section>
-      </div>
+            <div className="space-y-6">
+              <Link
+                href="/setup"
+                className="inline-flex items-center gap-3 bg-white text-primary hover:bg-gray-100 px-12 py-6 rounded-full font-bold text-xl transition-all duration-300 transform hover:scale-105 shadow-2xl"
+              >
+                <PlayIcon className="w-6 h-6" />
+                Start Your 5G Lab
+                <ArrowRightIcon className="w-6 h-6" />
+              </Link>
 
-      {/* Custom Styles */}
-      <style jsx>{`
-        @keyframes spin-slow {
-          from {
-            transform: rotate(0deg);
-          }
-          to {
-            transform: rotate(360deg);
-          }
-        }
-        .animate-spin-slow {
-          animation: spin-slow 3s linear infinite;
-        }
-      `}</style>
-    </>
+              <div className="flex items-center justify-center space-x-8 text-sm opacity-75">
+                <div className="flex items-center space-x-2">
+                  <CheckCircleIcon className="w-4 h-4" />
+                  <span>Free & Open Source</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <CheckCircleIcon className="w-4 h-4" />
+                  <span>No Registration Required</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <CheckCircleIcon className="w-4 h-4" />
+                  <span>Setup in 10 minutes</span>
+                </div>
+              </div>
+            </div>
+
+            {/* What you'll build preview */}
+            <div className="mt-16 bg-white/5 backdrop-blur-sm rounded-2xl p-8">
+              <h3 className="text-2xl font-bold mb-6">What You&apos;ll Build</h3>
+              <div className="grid md:grid-cols-2 gap-6 text-left">
+                <div>
+                  <h4 className="font-semibold mb-3 flex items-center">
+                    <ServerIcon className="w-5 h-5 mr-2" />
+                    5G Core Network Functions
+                  </h4>
+                  <ul className="text-sm opacity-80 space-y-1">
+                    <li>• AMF - Access & Mobility Management</li>
+                    <li>• SMF - Session Management</li>
+                    <li>• UPF - User Plane Function</li>
+                    <li>• NRF - Network Repository Function</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4 className="font-semibold mb-3 flex items-center">
+                    <RadioIcon className="w-5 h-5 mr-2" />
+                    Radio Access Network
+                  </h4>
+                  <ul className="text-sm opacity-80 space-y-1">
+                    <li>• gNodeB (Base Station) Emulator</li>
+                    <li>• UE (User Equipment) Simulator</li>
+                    <li>• UERANSIM or RFsim Integration</li>
+                    <li>• Real-time Performance Monitoring</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Enhanced FAQs */}
+      <section className="page-snap py-20 bg-gray-50 dark:bg-gray-800">
+        <div className="container mx-auto px-6">
+          <h2 className="text-4xl font-bold text-center mb-12 text-gray-900 dark:text-white">
+            Frequently Asked Questions
+          </h2>
+          <div className="max-w-4xl mx-auto space-y-4">
+            <FAQItem
+              question="What exactly is 5G Standalone (SA)?"
+              answer="5G Standalone is a complete 5G network architecture that doesn&apos;t rely on 4G infrastructure. Unlike Non-Standalone (NSA) networks that use 4G for control functions, SA uses a pure 5G core and radio access network, enabling all advanced 5G features like ultra-low latency, network slicing, and massive IoT connectivity."
+            />
+            <FAQItem
+              question="Why should I care about 5G SA vs regular 5G?"
+              answer="Most early 5G deployments are NSA, which means they&apos;re still limited by 4G infrastructure. 5G SA unlocks the true potential: 1ms latency for real-time applications, network slicing for different service types, edge computing integration, and support for millions of IoT devices. It&apos;s the difference between &apos;faster 4G&apos; and &apos;revolutionary networking&apos;."
+            />
+            <FAQItem
+              question="What's AMF, SMF, and UPF? Why do I need to know?"
+              answer="These are the core components of 5G SA: AMF (Access and Mobility Management) handles device authentication and movement between cells, SMF (Session Management) manages data sessions and policies, and UPF (User Plane Function) routes your actual data. Think of AMF as the bouncer, SMF as the traffic director, and UPF as the highway. Understanding these helps you troubleshoot and optimize your 5G network."
+            />
+            <FAQItem
+              question="Can I really run this on my computer?"
+              answer="This frontend interfaces with your separate 5G backend repository. The backend handles network simulation and core operations. You need at least 8GB RAM on your backend server. The simulation uses software-based radio (no physical antennas needed) and creates a complete 5G network virtually. It's perfect for learning, development, and testing without expensive hardware."
+            />
+            <FAQItem
+              question="What's the difference between UERANSIM and RFsim?"
+              answer="Both simulate 5G devices, but with different focuses: UERANSIM is lightweight and perfect for protocol testing and learning - it simulates the signaling without radio complexities. RFsim adds realistic radio channel modeling and is better for testing radio-aware features. Start with UERANSIM for learning, graduate to RFsim for advanced radio testing."
+            />
+            <FAQItem
+              question="What is network slicing and why does it matter?"
+              answer="Network slicing lets you create multiple virtual networks on the same physical infrastructure, each optimized for different needs. Imagine having separate 'lanes' for different traffic: one ultra-fast lane for VR gaming, one ultra-reliable lane for autonomous cars, and one efficient lane for IoT sensors. Each slice gets its own performance guarantees and security policies."
+            />
+            <FAQItem
+              question="How is this different from setting up a regular network?"
+              answer="Traditional networks treat all traffic the same and rely on best-effort delivery. 5G SA networks are service-aware and policy-driven. You can guarantee specific latency, bandwidth, and reliability for different applications. Plus, everything is cloud-native and API-driven, so you can automate and scale dynamically."
+            />
+            <FAQItem
+              question="What can I actually do with this setup?"
+              answer="You can: deploy a complete 5G core, connect virtual devices, test different network configurations, simulate real-world scenarios like device handovers, monitor network performance in real-time, experiment with QoS policies, and understand how 5G works end-to-end. It's like having your own private 5G lab!"
+            />
+            <FAQItem
+              question="Is this just for telecom engineers?"
+              answer="Not at all! While telecom engineers love this, it's valuable for: software developers building 5G-aware applications, IoT developers testing device connectivity, cloud architects designing edge solutions, security professionals understanding 5G threats, students learning networking, and anyone curious about how modern networks actually work."
+            />
+            <FAQItem
+              question="What's next after I get this running?"
+              answer="Once you have the basic setup, you can: experiment with different network topologies, integrate with cloud platforms, develop custom applications using 5G APIs, test edge computing scenarios, simulate network failures and recovery, contribute to open-source 5G projects, or even start planning real 5G deployments!"
+            />
+            <FAQItem
+              question="How does this compare to cloud-based 5G simulators?"
+              answer="Local setup gives you complete control and transparency - you can see exactly how everything works, modify configurations freely, and don't need internet connectivity. Cloud simulators are convenient but often hide implementation details and have usage limits. This setup is perfect for deep learning and experimentation."
+            />
+            <FAQItem
+              question="Can I break anything by experimenting?"
+              answer="The beauty of backend simulation is that you can experiment freely! Everything runs in isolated environments, so you can't damage your host system. Made a mistake? Just restart the services. Want to try different configurations? Spin up multiple environments. It's a safe sandbox for learning and testing."
+            />
+          </div>
+        </div>
+      </section>
+
+    </div>
   );
 }

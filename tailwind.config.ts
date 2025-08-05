@@ -15,7 +15,16 @@ const config: Config = {
         "3xl": "2000px",
       },
       colors: {
-        background: "hsl(var(--background))",
+        // New Material Design Color Scheme
+        background: {
+          DEFAULT: "#FFFFFF", // Light mode
+          dark: "#121212",    // Dark mode
+        },
+        surface: {
+          DEFAULT: "#F5F5F5", // Light mode
+          dark: "#1E1E1E",    // Dark mode
+        },
+        // Maintain shadcn/ui variables for compatibility
         foreground: "hsl(var(--foreground))",
         border: "hsl(var(--border))",
         muted: "hsl(var(--muted))",
@@ -27,80 +36,119 @@ const config: Config = {
         current: "currentColor",
         transparent: "transparent",
         white: "#FFFFFF",
-        primary: "#5750F1",
-        stroke: "#E6EBF1",
-        "stroke-dark": "#27303E",
+        
+        // Primary Brand Colors
+        primary: {
+          DEFAULT: "#0D47A1", // Light mode - Blue 900
+          dark: "#90CAF9",    // Dark mode - Blue 200
+          light: "#1976D2",   // Blue 700 for links/hover
+          "light-dark": "#64B5F6", // Blue 300 for dark mode links
+        },
+        
+        // Secondary Accent
+        secondary: {
+          DEFAULT: "#0097A7", // Light mode - Cyan 600
+          dark: "#4DD0E1",    // Dark mode - Cyan 300
+        },
+        
+        // Text Colors
+        text: {
+          primary: {
+            DEFAULT: "#212121", // Light mode - 87% black
+            dark: "#E0E0E0",    // Dark mode - 87% white
+          },
+          secondary: {
+            DEFAULT: "#424242", // Light mode - 60% gray
+            dark: "#BDBDBD",    // Dark mode - 60% white
+          },
+        },
+        
+        // Border and Dividers
+        stroke: "#E0E0E0",      // Light mode
+        "stroke-dark": "#333333", // Dark mode
+        
+        // Updated system colors using Material Design
         dark: {
-          DEFAULT: "#111928",
-          2: "#1F2A37",
-          3: "#374151",
-          4: "#4B5563",
-          5: "#6B7280",
-          6: "#9CA3AF",
-          7: "#D1D5DB",
-          8: "#E5E7EB",
+          DEFAULT: "#121212",   // Primary dark background
+          2: "#1E1E1E",        // Surface dark
+          3: "#333333",        // Border dark
+          4: "#424242",        // Text secondary light
+          5: "#212121",        // Text primary light
+          6: "#E0E0E0",        // Text primary dark
+          7: "#BDBDBD",        // Text secondary dark
+          8: "#F5F5F5",        // Surface light
         },
+        
         gray: {
-          DEFAULT: "#EFF4FB",
-          dark: "#122031",
-          1: "#F9FAFB",
-          2: "#F3F4F6",
-          3: "#E5E7EB",
-          4: "#D1D5DB",
-          5: "#9CA3AF",
-          6: "#6B7280",
-          7: "#374151",
+          DEFAULT: "#F5F5F5",  // Surface light
+          dark: "#121212",     // Background dark
+          1: "#FFFFFF",        // Background light
+          2: "#F5F5F5",        // Surface light
+          3: "#E0E0E0",        // Border light
+          4: "#BDBDBD",        // Text secondary dark
+          5: "#424242",        // Text secondary light
+          6: "#333333",        // Border dark
+          7: "#212121",        // Text primary light
         },
+        
+        // Success/OK Colors
         green: {
-          DEFAULT: "#22AD5C",
-          dark: "#1A8245",
+          DEFAULT: "#2E7D32",   // Light mode - Green 800
+          dark: "#81C784",      // Dark mode - Green 300
           light: {
-            DEFAULT: "#2CD673",
-            1: "#10B981",
-            2: "#57DE8F",
-            3: "#82E6AC",
-            4: "#ACEFC8",
-            5: "#C2F3D6",
-            6: "#DAF8E6",
-            7: "#E9FBF0",
+            DEFAULT: "#81C784", // Green 300
+            1: "#66BB6A",       // Green 400
+            2: "#4CAF50",       // Green 500
+            3: "#388E3C",       // Green 600
+            4: "#2E7D32",       // Green 800
+            5: "#C8E6C9",       // Green 100
+            6: "#E8F5E8",       // Green 50
+            7: "#F1F8E9",       // Light Green 50
           },
         },
+        
+        // Error Colors
         red: {
-          DEFAULT: "#F23030",
-          dark: "#E10E0E",
+          DEFAULT: "#C62828",   // Light mode - Red 800
+          dark: "#EF9A9A",      // Dark mode - Red 200
           light: {
-            DEFAULT: "#F56060",
-            2: "#F89090",
-            3: "#FBC0C0",
-            4: "#FDD8D8",
-            5: "#FEEBEB",
-            6: "#FEF3F3",
+            DEFAULT: "#EF9A9A", // Red 200
+            2: "#E57373",       // Red 300
+            3: "#EF5350",       // Red 400
+            4: "#F44336",       // Red 500
+            5: "#FFCDD2",       // Red 100
+            6: "#FFEBEE",       // Red 50
           },
         },
+        
+        // Info/Link Colors (using primary blue variants)
         blue: {
-          DEFAULT: "#3C50E0",
-          dark: "#1C3FB7",
+          DEFAULT: "#1976D2",   // Light mode - Blue 700
+          dark: "#64B5F6",      // Dark mode - Blue 300
           light: {
-            DEFAULT: "#5475E5",
-            2: "#8099EC",
-            3: "#ADBCF2",
-            4: "#C3CEF6",
-            5: "#E1E8FF",
+            DEFAULT: "#64B5F6", // Blue 300
+            2: "#42A5F5",       // Blue 400
+            3: "#2196F3",       // Blue 500  
+            4: "#1976D2",       // Blue 700
+            5: "#BBDEFB",       // Blue 200
           },
         },
+        
+        // Warning Colors
         orange: {
+          DEFAULT: "#FBC02D",   // Light mode - Yellow 700
+          dark: "#FFD54F",      // Dark mode - Yellow 400
           light: {
-            DEFAULT: "#F59460",
+            DEFAULT: "#FFD54F", // Yellow 400
           },
         },
+        
         yellow: {
-          dark: {
-            DEFAULT: "#F59E0B",
-            2: "#D97706",
-          },
+          DEFAULT: "#FBC02D",   // Light mode - Yellow 700
+          dark: "#FFD54F",      // Dark mode - Yellow 400
           light: {
-            DEFAULT: "#FCD34D",
-            4: "#FFFBEB",
+            DEFAULT: "#FFD54F", // Yellow 400
+            4: "#FFFDE7",       // Yellow 50
           },
         },
       },

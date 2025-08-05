@@ -3,44 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-const setupSteps = [
-  { 
-    id: "auth",
-    title: "Authentication", 
-    message: "Securing your connection...", 
-    duration: 1100,
-    icon: "🔐"
-  },
-  { 
-    id: "core",
-    title: "Core Network", 
-    message: "Initializing 5G core components...", 
-    duration: 800,
-    icon: "🌐"
-  },
-  { 
-    id: "ueransim",
-    title: "UERANSIM", 
-    message: "Setting up user equipment simulator...", 
-    duration: 700,
-    icon: "📱"
-  },
-  { 
-    id: "rfsim",
-    title: "RF Simulator", 
-    message: "Preparing radio frequency simulation...", 
-    duration: 550,
-    icon: "📡"
-  },
-  { 
-    id: "slicing",
-    title: "Network Slicing", 
-    message: "Configuring virtual network slices...", 
-    duration: 700,
-    icon: "🔀"
-  },
-];
-
 // Extensive 5G knowledge facts
 const didYouKnowFacts = [
   "5G Standalone architecture enables ultra-low latency of less than 1ms, making it perfect for applications like autonomous vehicles and real-time IoT systems.",
@@ -77,19 +39,15 @@ const didYouKnowFacts = [
 
 export default function SetupPage() {
   const router = useRouter();
-  const [currentStep, setCurrentStep] = useState(0);
-  const [completedSteps, setCompletedSteps] = useState<string[]>([]);
+  const [progress, setProgress] = useState(0);
   const [currentFact, setCurrentFact] = useState(
     didYouKnowFacts[Math.floor(Math.random() * didYouKnowFacts.length)]
   );
   const [factKey, setFactKey] = useState(0);
 
   useEffect(() => {
-    let stepTimer: NodeJS.Timeout;
-    let factTimer: NodeJS.Timeout;
-
-    // Change fact every 4 seconds with smooth transition
-    const changeFact = () => {
+    // Change fact every 4 seconds
+    const factTimer = setInterval(() => {
       const randomFact = didYouKnowFacts[Math.floor(Math.random() * didYouKnowFacts.length)];
       if (randomFact !== currentFact) {
         setCurrentFact(randomFact);
@@ -99,202 +57,82 @@ export default function SetupPage() {
         setCurrentFact(didYouKnowFacts[newIndex]);
         setFactKey(prev => prev + 1);
       }
-    };
+    }, 4000);
 
-    factTimer = setInterval(changeFact, 4000);
-
-    const runSetupStep = (stepIndex: number) => {
-      if (stepIndex >= setupSteps.length) {
-        // All steps complete, redirect to dashboard
-        clearInterval(factTimer);
-        setTimeout(() => {
-          router.push("/ran-config");
-        }, 500);
-        return;
-      }
-
-      const step = setupSteps[stepIndex];
-      setCurrentStep(stepIndex);
-
-      // Move to next step
-      stepTimer = setTimeout(() => {
-        setCompletedSteps(prev => [...prev, step.id]);
-        runSetupStep(stepIndex + 1);
-      }, step.duration);
-    };
-
-    runSetupStep(0);
+    // Simple progress bar
+    const progressTimer = setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(progressTimer);
+          clearInterval(factTimer);
+          setTimeout(() => {
+            router.push("/ran-config");
+          }, 500);
+          return 100;
+        }
+        return prev + 1;
+      });
+    }, 80);
 
     return () => {
-      clearTimeout(stepTimer);
       clearInterval(factTimer);
+      clearInterval(progressTimer);
     };
   }, [router, currentFact]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-1 via-white to-blue-light-5 dark:from-dark dark:via-dark-2 dark:to-dark-3 flex items-center justify-center overflow-hidden">
-      {/* Animated Background Elements */}
-      <div className="absolute inset-0">
-        <div className="absolute -top-10 -right-10 h-80 w-80 rounded-full bg-primary/10 dark:bg-primary/20 blur-3xl animate-pulse"></div>
-        <div className="absolute top-1/2 -left-10 h-64 w-64 rounded-full bg-blue-light-4/20 dark:bg-blue-light-4/30 blur-2xl animate-pulse" style={{ animationDelay: "1s" }}></div>
-        <div className="absolute bottom-10 right-1/3 h-48 w-48 rounded-full bg-green-light-6/30 dark:bg-green-light-6/20 blur-xl animate-pulse" style={{ animationDelay: "2s" }}></div>
+    <div className="min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center p-6">
+      <div className="max-w-4xl mx-auto text-center">
+        {/* Simple 5G Logo */}
+        <div className="mb-8">
+          <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
+            <div className="absolute inset-0 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+            <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white font-bold text-lg">
+              5G
+            </div>
+          </div>
+        </div>
+
+        {/* Simple Title */}
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+          5G Knowledge Hub
+        </h1>
         
-        {/* Floating Network Nodes */}
-        <div className="absolute top-1/4 left-1/4 w-4 h-4 bg-primary/40 rounded-full animate-ping" style={{ animationDelay: "0.5s" }}></div>
-        <div className="absolute top-3/4 right-1/4 w-3 h-3 bg-green-DEFAULT/40 rounded-full animate-ping" style={{ animationDelay: "1.5s" }}></div>
-        <div className="absolute top-1/2 left-3/4 w-2 h-2 bg-blue-DEFAULT/40 rounded-full animate-ping" style={{ animationDelay: "2.5s" }}></div>
-      </div>
-
-      <div className="relative z-10 max-w-4xl mx-auto px-6">
-        {/* Main Header */}
-        <div className="text-center mb-12">
-          <div className="relative mb-8">
-            {/* Central 5G Logo with Orbiting Elements */}
-            <div className="relative mx-auto w-32 h-32 flex items-center justify-center">
-              {/* Orbiting rings */}
-              <div className="absolute inset-0 border-4 border-primary/20 rounded-full animate-spin" style={{ animationDuration: "4s" }}></div>
-              <div className="absolute inset-4 border-3 border-blue-DEFAULT/30 rounded-full animate-spin" style={{ animationDuration: "3s", animationDirection: "reverse" }}></div>
-              <div className="absolute inset-8 border-2 border-green-DEFAULT/40 rounded-full animate-spin" style={{ animationDuration: "5s" }}></div>
-              
-              {/* Central logo */}
-              <div className="relative z-10 w-20 h-20 bg-gradient-to-br from-primary to-blue-DEFAULT rounded-full flex items-center justify-center text-white font-bold text-2xl shadow-2xl">
-                5G
-              </div>
-              
-              {/* Pulsing glow */}
-              <div className="absolute inset-0 bg-primary/20 rounded-full animate-ping"></div>
-            </div>
-          </div>
-          
-          <h1 className="text-heading-3 font-bold text-dark dark:text-white mb-4">
-            Initializing 5G Network Environment
-          </h1>
-          <p className="text-lg text-dark-4 dark:text-gray-1 max-w-2xl mx-auto">
-            Setting up your virtual 5G testbed with advanced network simulation capabilities
-          </p>
+        {/* Simple loading text */}
+        <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
+          Getting things ready...
+        </p>
+        
+        {/* Progress bar */}
+        <div className="w-96 max-w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 mx-auto mb-12">
+          <div 
+            className="bg-blue-600 h-3 rounded-full transition-all duration-300 ease-out"
+            style={{ width: `${progress}%` }}
+          />
         </div>
 
-        {/* Modern Step Display */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-12">
-          {setupSteps.map((step, index) => {
-            const isCompleted = completedSteps.includes(step.id);
-            const isActive = currentStep === index;
-            const isPending = index > currentStep;
-
-            return (
-              <div
-                key={step.id}
-                className={`relative p-6 rounded-2xl backdrop-blur-sm border-2 transition-all duration-500 ${
-                  isCompleted
-                    ? "bg-green-50/80 dark:bg-green-900/20 border-green-DEFAULT scale-105"
-                    : isActive
-                    ? "bg-primary/10 dark:bg-primary/20 border-primary scale-110 shadow-lg shadow-primary/25"
-                    : "bg-white/60 dark:bg-dark-2/60 border-gray-3 dark:border-dark-3"
-                }`}
-              >
-                {/* Step Icon */}
-                <div className={`text-3xl mb-3 transition-all duration-300 ${
-                  isActive ? "animate-bounce" : ""
-                }`}>
-                  {isCompleted ? "✅" : isActive ? step.icon : "⏳"}
-                </div>
-                
-                {/* Step Title */}
-                <h3 className={`font-semibold text-sm mb-2 transition-colors ${
-                  isCompleted
-                    ? "text-green-DEFAULT"
-                    : isActive
-                    ? "text-primary dark:text-primary"
-                    : "text-dark-4 dark:text-gray-4"
-                }`}>
-                  {step.title}
-                </h3>
-                
-                {/* Status Indicator */}
-                <div className={`w-full h-1 rounded-full transition-all duration-300 ${
-                  isCompleted
-                    ? "bg-green-DEFAULT"
-                    : isActive
-                    ? "bg-primary animate-pulse"
-                    : "bg-gray-3 dark:bg-dark-4"
-                }`}></div>
-                
-                {/* Active indicator */}
-                {isActive && (
-                  <div className="absolute -top-1 -right-1 w-4 h-4 bg-primary rounded-full animate-ping"></div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Current Activity */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center space-x-3 px-6 py-3 bg-white/80 dark:bg-dark-2/80 backdrop-blur-sm rounded-full border border-primary/20 dark:border-primary/30">
-            <div className="w-3 h-3 bg-primary rounded-full animate-pulse"></div>
-            <p className="text-dark dark:text-white font-medium">
-              {currentStep < setupSteps.length 
-                ? setupSteps[currentStep].message 
-                : "Environment ready! Redirecting..."
-              }
-            </p>
-          </div>
-        </div>
-
-        {/* Network Status Indicators */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          {[
-            { label: "Core Network", status: "online", delay: "0s" },
-            { label: "RAN Simulator", status: "ready", delay: "0.5s" },
-            { label: "UE Simulator", status: "standby", delay: "1s" },
-            { label: "Network Slices", status: "configured", delay: "1.5s" }
-          ].map((item, index) => (
-            <div
-              key={item.label}
-              className="flex items-center justify-center space-x-2 p-3 bg-white/60 dark:bg-dark-2/60 backdrop-blur-sm rounded-lg border border-gray-3 dark:border-dark-3"
-            >
-              <div 
-                className="w-2 h-2 bg-green-DEFAULT rounded-full animate-pulse"
-                style={{ animationDelay: item.delay }}
-              ></div>
-              <span className="text-xs font-medium text-dark-5 dark:text-gray-4">{item.label}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Enhanced Knowledge Section */}
-        <div className="max-w-3xl mx-auto">
-          <div className="p-6 bg-gradient-to-r from-white/80 to-blue-light-6/20 dark:from-dark-2/80 dark:to-primary/10 backdrop-blur-sm rounded-2xl border border-primary/20 dark:border-primary/30 shadow-lg">
-            <div className="flex items-center mb-4">
-              <div className="w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center mr-3">
-                <svg className="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        {/* Knowledge Section with Facts */}
+        <div className="max-w-4xl mx-auto">
+          <div className="p-8 bg-white/70 dark:bg-gray-800/70 backdrop-blur-lg rounded-2xl border border-gray-200 dark:border-gray-700 shadow-lg">
+            <div className="flex items-center justify-center mb-6">
+              <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-2xl flex items-center justify-center mr-4 shadow-lg">
+                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
-              <h3 className="text-lg font-semibold text-dark dark:text-white">
-                5G Knowledge Hub
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
+                Did You Know?
               </h3>
             </div>
-            <div 
+            <div
               key={factKey}
-              className="text-dark-5 dark:text-gray-4 leading-relaxed animate-in fade-in duration-500"
+              className="text-gray-700 dark:text-gray-300 leading-relaxed text-lg"
             >
-              <p className="text-sm md:text-base">{currentFact}</p>
+              <p>{currentFact}</p>
             </div>
           </div>
         </div>
       </div>
-
-      {/* Custom Animations */}
-      <style jsx>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-10px); }
-        }
-        .animate-float {
-          animation: float 3s ease-in-out infinite;
-        }
-      `}</style>
     </div>
   );
 }

@@ -29,6 +29,12 @@ export const NAV_DATA: NavigationData = [
         icon: Icons.User,
         items: [],
       },
+      {
+        title: "Network Slicing",
+        url: "/network-slicing",
+        icon: Icons.NetworkIcon,
+        items: [],
+      },
     ],
   },
 ];

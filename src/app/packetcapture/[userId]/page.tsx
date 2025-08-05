@@ -1,124 +1,47 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useState } from "react";
+import { useParams } from "next/navigation";
 
-export default function PacketCapture({ userId }: { userId: string }) {
-  const [packets, setPackets] = useState<any[]>([]);
-  const [pinging, setPinging] = useState(false);
+export default function PacketCapture() {
+  const params = useParams();
+  const userId = params.userId as string;
   const [error, setError] = useState("");
-  const evtSourceRef = useRef<EventSource | null>(null);
 
   const handlePingClick = () => {
-    setPinging(true);
-    setError("");
-    setPackets([]);
-
-    if (evtSourceRef.current) {
-      evtSourceRef.current.close();
-    }
-
-    const evtSource = new EventSource(`/live_gtpu_capture/${userId}`);
-    evtSourceRef.current = evtSource;
-
-    evtSource.onmessage = (e) => {
-      try {
-        const pkt = JSON.parse(e.data);
-        if (Array.isArray(pkt)) {
-          setPackets((prev) => [...prev, ...pkt]);
-        }
-      } catch {
-        // Ignore parse errors on partial data chunks
-      }
-    };
-
-    evtSource.onerror = () => {
-      setPinging(false);
-      setError("Live capture ended or error occurred.");
-      evtSource.close();
-    };
+    setError("Packet capture functionality requires integration with your separate 5G backend repository. Please connect to your backend services for live packet analysis.");
   };
 
-  // Clean up EventSource on unmount
-  useEffect(() => {
-    return () => {
-      if (evtSourceRef.current) evtSourceRef.current.close();
-    };
-  }, []);
-
   return (
-    <div className="max-w-6xl mx-auto p-4">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-semibold">Live UPF GTP-U Packet Capture</h2>
-        <button
-          onClick={handlePingClick}
-          disabled={pinging}
-          className={`px-5 py-2 rounded-md text-white font-semibold transition-colors
-            ${pinging ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"}`}
-          aria-label="Ping UE and start packet capture"
-        >
-          {pinging ? "Pinging & Capturing..." : "Ping UE & Start Capture"}
-        </button>
+    <div className="p-6">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold mb-2">Packet Capture</h1>
+        <p className="text-gray-600 dark:text-gray-400">
+          Real-time 5G packet analysis for user: {userId}
+        </p>
       </div>
 
-      {error && (
-        <p
-          className="mb-4 text-red-700 font-semibold border border-red-300 rounded p-3 bg-red-50"
-          role="alert"
-        >
-          {error}
-        </p>
-      )}
-
-      {pinging && packets.length === 0 && (
-        <p className="mb-4 text-gray-600 italic">Capturing packets... please wait.</p>
-      )}
-
-      {!pinging && packets.length === 0 && !error && (
-        <p className="text-gray-500 text-lg">No packets captured yet. Click the button above to start.</p>
-      )}
-
-      {packets.length > 0 && (
-        <div className="overflow-auto border rounded shadow max-h-[480px]">
-          <table className="min-w-full text-sm divide-y divide-gray-200 table-fixed">
-            <thead className="bg-gray-50 sticky top-0 z-10">
-              <tr>
-                {["Time", "Source", "Destination", "Protocol", "Length", "Info"].map((col) => (
-                  <th
-                    key={col}
-                    className="px-4 py-2 text-left text-xs font-semibold text-gray-700 uppercase tracking-wide select-none"
-                  >
-                    {col}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {packets.map((pkt: any, i: number) => {
-                const frame = pkt._source?.layers || {};
-                return (
-                  <tr
-                    key={i}
-                    className="hover:bg-blue-50 cursor-default select-text transition-colors"
-                  >
-                    <td className="px-4 py-2">{frame?.frame?.["frame.time"] || "-"}</td>
-                    <td className="px-4 py-2">{frame?.ip?.["ip.src"] || "-"}</td>
-                    <td className="px-4 py-2">{frame?.ip?.["ip.dst"] || "-"}</td>
-                    <td className="px-4 py-2">
-                      {frame?.frame?.["frame.protocols"]?.split(":").pop() || "-"}
-                    </td>
-                    <td className="px-4 py-2">{frame?.frame?.["frame.len"] || "-"}</td>
-                    <td className="px-4 py-2">
-                      {/* Show TCP flags or fallback */}
-                      {frame?.tcp?.["tcp.flags_tree"]?.["tcp.flags.str"] ||
-                        frame?.gtp?.["gtp.message.type"] || // GTP message type if present
-                        "-"}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <div className="mb-4">
+          <button
+            onClick={handlePingClick}
+            className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded"
+          >
+            Start Capture
+          </button>
         </div>
-      )}
+
+        {error && (
+          <div className="bg-yellow-100 dark:bg-yellow-900 border border-yellow-400 text-yellow-700 dark:text-yellow-300 px-4 py-3 rounded mb-4">
+            <p>{error}</p>
+          </div>
+        )}
+
+        <div className="border border-gray-200 dark:border-gray-700 rounded p-4">
+          <p className="text-gray-500 dark:text-gray-400 text-center">
+            Connect to your 5G backend repository to enable live packet capture and analysis.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
