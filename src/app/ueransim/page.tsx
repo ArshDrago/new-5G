@@ -1,5 +1,6 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import ThemedDropdown from "@/components/ThemedDropdown";
 import { DashboardLayout } from "@/components/Layouts/DashboardLayout";
 
 export default function UERANSIMPage() {
@@ -13,13 +14,9 @@ export default function UERANSIMPage() {
     "stopped" | "starting" | "running" | "stopping" | "error"
   >("stopped");
 
+  // Logs state only (Command Interface removed)
   const [logs, setLogs] = useState<string[]>([]);
-  const [command, setCommand] = useState("");
-  const [commandHistory, setCommandHistory] = useState<string[]>([]);
-  const [historyIndex, setHistoryIndex] = useState(-1);
-  // System Logs now only shows frontend-added logs; removed backend log state and filtering
   const logsRef = useRef<HTMLDivElement>(null);
-  const commandInputRef = useRef<HTMLInputElement>(null);
 
   const ranType = "ueransim";
   const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
@@ -30,6 +27,40 @@ export default function UERANSIMPage() {
   const [isGnbBusy, setIsGnbBusy] = useState(false);
   const [isUeBusy, setIsUeBusy] = useState(false);
   const [isDeletingUser, setIsDeletingUser] = useState(false);
+  const [isUserIdLoading, setIsUserIdLoading] = useState(false);
+
+  // NF log target selector (for Core View Logs)
+  const [nfLogTarget, setNfLogTarget] = useState<string>("ALL");
+  const nfLogOptions = [
+    // { value: "ALL", label: "All NFs" },
+    { value: "AMF", label: "AMF" },
+    { value: "SMF", label: "SMF" },
+    { value: "UPF", label: "UPF" },
+    { value: "AUSF", label: "AUSF" },
+    { value: "UDM", label: "UDM" },
+    { value: "UDR", label: "UDR" },
+    { value: "NRF", label: "NRF" },
+    { value: "MYSQL", label: "MYSQL" },
+  ];
+
+  // UE start options (matching sharedCore)
+  const [sst, setSst] = useState("1");
+  const [sd, setSd] = useState("16777215");
+  const [dnn, setDnn] = useState("oai");
+  const dnnOptions = useMemo(() => {
+    if (sst === "1") {
+      return [
+        { value: "oai", label: "oai" },
+        { value: "openairinterface", label: "openairinterface" },
+        { value: "default", label: "default" },
+      ];
+    } else if (sst === "2") {
+      return [{ value: "critical", label: "critical" }];
+    } else if (sst === "3") {
+      return [{ value: "massive-iot", label: "massive-iot" }];
+    }
+    return [] as { value: string; label: string }[];
+  }, [sst]);
 
   const USER_ID_STORAGE = "5g-dashboard-user-id";
   // User ID is now created by the server via POST /api/users
@@ -49,6 +80,7 @@ export default function UERANSIMPage() {
 
     // Create on server
     try {
+      setIsUserIdLoading(true);
       const res = await fetch(`${API_BASE}/api/users`, { method: "POST" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -59,7 +91,9 @@ export default function UERANSIMPage() {
         return uid;
       }
     } catch {
-      // silently fail, buttons will retry when invoked
+      // silently fail, buttons can retry
+    } finally {
+      setIsUserIdLoading(false);
     }
     return "";
   };
@@ -76,6 +110,11 @@ export default function UERANSIMPage() {
     setLogs((prev) => [...prev, logEntry]);
   };
 
+  const viewLogs = (label: string) => {
+    addLog(`View Logs clicked for ${label} — System Logs show only app events`);
+    logsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const scrollToBottom = () => {
     if (logsRef.current) {
       logsRef.current.scrollTop = logsRef.current.scrollHeight;
@@ -85,10 +124,6 @@ export default function UERANSIMPage() {
   useEffect(() => {
     scrollToBottom();
   }, [logs]);
-
-  // Removed NF log filtering helpers; System Logs has no filtering now
-
-  // Removed recompute effect and backend logs polling; System Logs is app events only
 
   // Poll individual component statuses
   useEffect(() => {
@@ -253,7 +288,7 @@ export default function UERANSIMPage() {
     try {
       const ueRes = await fetch(
         `${API_BASE}/api/users/${encodeURIComponent(uid)}/ue/deploy`,
-        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config: {} }) }
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config: { dnn, sst, sd } }) }
       );
       const ueData = await ueRes.json();
       if (!ueRes.ok || ueData?.success !== true) {
@@ -317,80 +352,6 @@ export default function UERANSIMPage() {
     }
   };
 
-  const executeCommand = async () => {
-    if (!command.trim()) return;
-    const cmd = command.trim();
-    setCommandHistory((prev) => [...prev, cmd]);
-    setHistoryIndex(-1);
-
-    try {
-      const uid = await ensureUserId();
-      switch (cmd.toLowerCase()) {
-        case "status": {
-          // Aggregate status
-          const res = await fetch(
-            `${API_BASE}/api/users/${encodeURIComponent(uid)}/status`
-          );
-          const data = await res.json();
-          if (res.ok && data?.success) {
-            const overall = data.overall_status;
-            addLog(`Status: ${overall}`);
-          } else {
-            addLog(`Status error: ${data?.error || data?.message || "Unknown"}`);
-          }
-          break;
-        }
-        case "logs": {
-          // System Logs no longer fetches backend logs
-          addLog("System Logs show only application events");
-          break;
-        }
-        case "clear":
-          setLogs([]);
-          break;
-        case "restart":
-          // Orchestrated restart in dependency order
-          if (ueStatus === "running") await stopUe();
-          if (gnbStatus === "running") await stopGnb();
-          await stopCore();
-          await startCore();
-          break;
-        case "help":
-          addLog("Available commands: status, clear, restart");
-          break;
-        default:
-          addLog(`Unknown command: ${cmd}`);
-      }
-    } finally {
-      setCommand("");
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      executeCommand();
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      if (commandHistory.length > 0) {
-        const newIndex = historyIndex + 1;
-        if (newIndex < commandHistory.length) {
-          setHistoryIndex(newIndex);
-          setCommand(commandHistory[commandHistory.length - 1 - newIndex]);
-        }
-      }
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      if (historyIndex > 0) {
-        const newIndex = historyIndex - 1;
-        setHistoryIndex(newIndex);
-        setCommand(commandHistory[commandHistory.length - 1 - newIndex]);
-      } else if (historyIndex === 0) {
-        setHistoryIndex(-1);
-        setCommand("");
-      }
-    }
-  };
-
   const StatusBadge = ({ status }: { status: typeof coreStatus }) => (
     <div
       className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
@@ -431,7 +392,7 @@ export default function UERANSIMPage() {
       <div className="space-y-6">
         {/* Header - Always Blue */}
         <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg p-6 text-white">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <h1 className="text-3xl font-bold text-white">OAI 5G Core</h1>
               <p className="text-blue-100 mt-2">
@@ -443,12 +404,27 @@ export default function UERANSIMPage() {
             </div>
 
             {/* User ID on right with Delete button below */}
-            <div className="flex flex-col items-end gap-2">
-              <div className="text-2xl font-bold text-blue-100">
-                User ID:{" "}
-                <span className="font-mono bg-white/10 px-2 py-0.5 rounded">
-                  {userId || "assigning..."}
-                </span>
+            <div className="flex flex-col items-start md:items-end gap-2">
+              <div className="flex items-center gap-2 text-2xl font-bold text-blue-100">
+                <span>User ID:</span>
+                {userId ? (
+                  <span className="font-mono bg-white/10 px-2 py-0.5 rounded">{userId}</span>
+                ) : isUserIdLoading ? (
+                  <span
+                    className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white/60 border-t-transparent"
+                    aria-label="Loading user id"
+                  />
+                ) : (
+                  <button
+                    onClick={() => { void ensureUserId(); }}
+                    disabled={isUserIdLoading}
+                    className="inline-flex items-center gap-1 text-sm bg-white/10 hover:bg-white/20 text-white rounded px-2 py-1"
+                    title="Retry fetching user ID"
+                  >
+                    <span className="text-lg leading-none">↻</span>
+                    <span>Retry</span>
+                  </button>
+                )}
               </div>
               <button
                 onClick={deleteUser}
@@ -462,146 +438,179 @@ export default function UERANSIMPage() {
           </div>
         </div>
 
-        {/* Controls: Core, gNodeB, UE */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Core Card */}
-          <div className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm border border-gray-200/50 dark:border-gray-700/50">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold text-gray-900 dark:text-white">
-                5G Core
-              </h3>
-              <StatusBadge status={coreStatus} />
-            </div>
-            <div className="flex gap-2">
-              {coreStatus !== "running" ? (
-                <button
-                  onClick={startCore}
-                  disabled={isCoreBusy}
-                  className="inline-flex items-center rounded-lg bg-green-600 hover:bg-green-700 disabled:bg-green-800/50 px-4 py-2 text-sm font-semibold text-white transition-all"
-                >
-                  Start Core
-                </button>
-              ) : (
-                <button
-                  onClick={stopCore}
-                  disabled={isCoreBusy}
-                  className="inline-flex items-center rounded-lg bg-red-600 hover:bg-red-700 disabled:bg-red-800/50 px-4 py-2 text-sm font-semibold text-white transition-all"
-                >
-                  Stop Core
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* gNodeB Card */}
-          <div className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm border border-gray-200/50 dark:border-gray-700/50">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold text-gray-900 dark:text-white">
-                gNodeB (UERANSIM)
-              </h3>
-              <StatusBadge status={gnbStatus} />
-            </div>
-            <div className="flex gap-2">
-              {gnbStatus !== "running" ? (
-                <button
-                  onClick={startGnb}
-                  disabled={isGnbBusy || coreStatus !== "running"}
-                  className="inline-flex items-center rounded-lg bg-green-600 hover:bg-green-700 disabled:bg-green-800/50 px-4 py-2 text-sm font-semibold text-white transition-all"
-                  title={
-                    coreStatus !== "running"
-                      ? "Start 5G Core first"
-                      : undefined
-                  }
-                >
-                  Start gNodeB
-                </button>
-              ) : (
-                <button
-                  onClick={stopGnb}
-                  disabled={isGnbBusy}
-                  className="inline-flex items-center rounded-lg bg-red-600 hover:bg-red-700 disabled:bg-red-800/50 px-4 py-2 text-sm font-semibold text-white transition-all"
-                >
-                  Stop gNodeB
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* UE Card */}
-          <div className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm border border-gray-200/50 dark:border-gray-700/50">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold text-gray-900 dark:text-white">
-                UE (UERANSIM)
-              </h3>
-              <StatusBadge status={ueStatus} />
-            </div>
-            <div className="flex gap-2">
-              {ueStatus !== "running" ? (
-                <button
-                  onClick={startUe}
-                  disabled={isUeBusy || gnbStatus !== "running"}
-                  className="inline-flex items-center rounded-lg bg-green-600 hover:bg-green-700 disabled:bg-green-800/50 px-4 py-2 text-sm font-semibold text-white transition-all"
-                  title={
-                    gnbStatus !== "running"
-                      ? "Start gNodeB first"
-                      : undefined
-                  }
-                >
-                  Start UE
-                </button>
-              ) : (
-                <button
-                  onClick={stopUe}
-                  disabled={isUeBusy}
-                  className="inline-flex items-center rounded-lg bg-red-600 hover:bg-red-700 disabled:bg-red-800/50 px-4 py-2 text-sm font-semibold text-white transition-all"
-                >
-                  Stop UE
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Main Content Grid - No borders */}
+        {/* Modern Layout: Controls left, System Console right */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Logs Window */}
-          <div className="flex flex-col">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">System Logs</h2>
-              <div className="flex items-center gap-3">
-                {/* Removed filtering badge and logic */}
-                <button
-                  onClick={() => {
-                    setLogs([]);
-                  }}
-                  className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-                >
-                  Clear Logs
-                </button>
+          {/* Left: Controls */}
+          <div className="space-y-4">
+            {/* Core */}
+            <div className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm border border-gray-200/50 dark:border-gray-700/50">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">5G Core</h3>
+                <StatusBadge status={coreStatus} />
+              </div>
+              <div className="flex gap-2 items-center">
+                {coreStatus !== "running" ? (
+                  <button
+                    onClick={startCore}
+                    disabled={isCoreBusy}
+                    className="inline-flex items-center rounded-lg bg-green-600 hover:bg-green-700 disabled:bg-green-800/50 px-4 py-2 text-sm font-semibold text-white transition-all"
+                  >
+                    Start Core
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      onClick={stopCore}
+                      disabled={isCoreBusy}
+                      className="inline-flex items-center rounded-lg bg-red-600 hover:bg-red-700 disabled:bg-red-800/50 px-4 py-2 text-sm font-semibold text-white transition-all"
+                    >
+                      Stop Core
+                    </button>
+                    <select
+                      value={nfLogTarget}
+                      onChange={(e) => setNfLogTarget(e.target.value)}
+                      className="ml-1 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm px-2 py-2 border border-gray-300 dark:border-gray-600"
+                      title="Select NF to view logs"
+                    >
+                      {nfLogOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={() => viewLogs(nfLogTarget === "ALL" ? "5G Core" : `${nfLogTarget}`)}
+                      className="inline-flex items-center rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm font-semibold text-white transition-all"
+                      title="View logs"
+                    >
+                      View Logs
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
-            <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[500px] max-h-[500px] overflow-hidden flex flex-col">
-              <div
-                ref={logsRef}
-                className="flex-1 overflow-y-auto space-y-1"
-              >
+            {/* gNodeB */}
+            <div className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm border border-gray-200/50 dark:border-gray-700/50">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">gNodeB</h3>
+                <StatusBadge status={gnbStatus} />
+              </div>
+              <div className="flex gap-2 items-center">
+                {gnbStatus !== "running" ? (
+                  <button
+                    onClick={startGnb}
+                    disabled={isGnbBusy || coreStatus !== "running"}
+                    className="inline-flex items-center rounded-lg bg-green-600 hover:bg-green-700 disabled:bg-green-800/50 px-4 py-2 text-sm font-semibold text-white transition-all"
+                    title={coreStatus !== "running" ? "Start 5G Core first" : undefined}
+                  >
+                    Start gNodeB
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      onClick={stopGnb}
+                      disabled={isGnbBusy}
+                      className="inline-flex items-center rounded-lg bg-red-600 hover:bg-red-700 disabled:bg-red-800/50 px-4 py-2 text-sm font-semibold text-white transition-all"
+                    >
+                      Stop gNodeB
+                    </button>
+                    <button
+                      onClick={() => viewLogs("gNodeB")}
+                      className="inline-flex items-center rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm font-semibold text-white transition-all"
+                      title="View logs"
+                    >
+                      View Logs
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* UE */}
+            <div className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm border border-gray-200/50 dark:border-gray-700/50">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">UE</h3>
+                <StatusBadge status={ueStatus} />
+              </div>
+              <div className="flex flex-col gap-3">
+                {/* UE Options */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <ThemedDropdown
+                    label="SST"
+                    selected={sst}
+                    onChange={setSst}
+                    options={[
+                      { value: "1", label: "1 — eMBB" },
+                      { value: "2", label: "2 — URLLC" },
+                      { value: "3", label: "3 — mMTC" },
+                    ]}
+                  />
+                  <ThemedDropdown
+                    label="SD"
+                    selected={sd}
+                    onChange={setSd}
+                    options={[{ value: "16777215", label: "0xFFFFFF" }]}
+                  />
+                  <ThemedDropdown
+                    label="DNN"
+                    selected={dnn}
+                    onChange={setDnn}
+                    options={dnnOptions}
+                  />
+                </div>
+
+                <div className="flex gap-2 items-center">
+                  {ueStatus !== "running" ? (
+                    <button
+                      onClick={startUe}
+                      disabled={isUeBusy || gnbStatus !== "running"}
+                      className="inline-flex items-center rounded-lg bg-green-600 hover:bg-green-700 disabled:bg-green-800/50 px-4 py-2 text-sm font-semibold text-white transition-all"
+                      title={gnbStatus !== "running" ? "Start gNodeB first" : undefined}
+                    >
+                      Start UE
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        onClick={stopUe}
+                        disabled={isUeBusy}
+                        className="inline-flex items-center rounded-lg bg-red-600 hover:bg-red-700 disabled:bg-red-800/50 px-4 py-2 text-sm font-semibold text-white transition-all"
+                      >
+                        Stop UE
+                      </button>
+                      <button
+                        onClick={() => viewLogs("UE")}
+                        className="inline-flex items-center rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm font-semibold text-white transition-all"
+                        title="View logs"
+                      >
+                        View Logs
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: System Logs only */}
+          <div className="space-y-4"> 
+            <div className="rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[487px] max-h-[487px] overflow-hidden flex flex-col">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-lg font-semibold">System Logs</span>
+                <button onClick={() => setLogs([])} className="text-sm text-gray-400 hover:text-gray-200">Clear Logs</button>
+              </div>
+              <div ref={logsRef} className="flex-1 overflow-y-auto space-y-1">
                 {logs.length === 0 ? (
-                  <div className="text-gray-400 italic">
-                    No logs yet. Start the core or run actions to see events.
-                  </div>
+                  <div className="text-gray-400 italic">No logs yet. Start the core or run actions to see events.</div>
                 ) : (
                   logs.map((log, index) => (
                     <div
                       key={index}
                       className={`${
-                        log.includes("successfully") ||
-                        log.toLowerCase().includes("running")
+                        log.includes("successfully") || log.toLowerCase().includes("running")
                           ? "text-green-400"
                           : log.toLowerCase().includes("error") || log.toLowerCase().includes("failed")
                             ? "text-red-400"
-                            : log.toLowerCase().includes("warning") ||
-                                log.includes("Stopping")
+                            : log.toLowerCase().includes("warning") || log.includes("Stopping")
                               ? "text-yellow-400"
                               : log.startsWith("[") && log.includes("$")
                                 ? "text-blue-400"
@@ -616,92 +625,36 @@ export default function UERANSIMPage() {
             </div>
           </div>
 
-          {/* Command Input Window */}
-          <div className="flex flex-col">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                Command Interface
-              </h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                Type &apos;help&apos; for available commands
-              </p>
-            </div>
-
-            <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 font-mono text-sm text-white min-h-[500px] max-h-[500px] flex flex-col">
-              {/* Command History Display */}
-              <div className="flex-1 p-4 overflow-y-auto space-y-1">
-                {commandHistory.map((cmd, index) => (
-                  <div key={index} className="text-blue-400">
-                    $ {cmd}
+          {/* Network Functions Status spanning both columns */}
+          {coreStatus === "running" && (
+            <div className="lg:col-span-2">
+              <h3 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">Network Functions Status</h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[
+                  { name: "AMF", status: "active", description: "Access and Mobility Management" },
+                  { name: "SMF", status: "active", description: "Session Management" },
+                  { name: "UPF", status: "active", description: "User Plane Function" },
+                  { name: "AUSF", status: "active", description: "Authentication Server" },
+                  { name: "UDM", status: "active", description: "Unified Data Management" },
+                  { name: "UDR", status: "active", description: "User Data Repository" },
+                  { name: "NRF", status: "active", description: "Network Repository" },
+                  { name: "MYSQL", status: "active", description: "" },
+                ].map((nf) => (
+                  <div key={nf.name} className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm">
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-semibold text-gray-900 dark:text-white">{nf.name}</h4>
+                      <div className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${nf.status === "active" ? "bg-green-600 text-white" : "bg-gray-600 text-white"}`}>
+                        <span className={`h-2.5 w-2.5 rounded-full ${nf.status === "active" ? "bg-green-300 animate-pulse" : "bg-gray-300"}`} />
+                        {nf.status.charAt(0).toUpperCase() + nf.status.slice(1)}
+                      </div>
+                    </div>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">{nf.description}</p>
                   </div>
                 ))}
               </div>
-
-              {/* Command Input */}
-              <div className="border-t border-gray-700 p-4">
-                <div className="flex items-center">
-                  <span className="text-green-400 mr-2">$</span>
-                  <input
-                    ref={commandInputRef}
-                    type="text"
-                    value={command}
-                    onChange={(e) => setCommand(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder="Enter command... (status | logs | clear | restart)"
-                    className="flex-1 bg-transparent text-white placeholder-gray-400 outline-none"
-                    autoFocus
-                  />
-                  <button
-                    onClick={executeCommand}
-                    disabled={!command.trim()}
-                    className="ml-2 rounded bg-blue-600 px-3 py-1 text-xs font-medium text-white disabled:bg-gray-600 disabled:text-gray-400 hover:bg-blue-700"
-                  >
-                    Execute
-                  </button>
-                </div>
-              </div>
             </div>
-          </div>
+          )}
         </div>
-
-        {/* Network Functions Status */}
-        {coreStatus === "running" && (
-          <div>
-            <h3 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
-              Network Functions Status
-            </h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[
-                { name: "AMF", status: "active", description: "Access and Mobility Management" },
-                { name: "SMF", status: "active", description: "Session Management" },
-                { name: "UPF", status: "active", description: "User Plane Function" },
-                { name: "AUSF", status: "active", description: "Authentication Server" },
-                { name: "UDM", status: "active", description: "Unified Data Management" },
-                { name: "PCF", status: "active", description: "Policy Control" },
-                { name: "NRF", status: "active", description: "Network Repository" },
-                { name: ranType.toUpperCase(), status: "active", description: "Radio Access Network" },
-              ].map((nf) => (
-                <div key={nf.name} className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm">
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-semibold text-gray-900 dark:text-white">{nf.name}</h4>
-                    <div className="h-2 w-2 rounded-full bg-green-500"></div>
-                  </div>
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs text-gray-600 dark:text-gray-400">{nf.description}</p>
-                    <button
-                      onClick={() => {
-                        addLog(`View Logs clicked for ${nf.name} — System Logs show only app events`);
-                      }}
-                      className="text-xs inline-flex items-center px-2 py-1 rounded bg-blue-600 text-white hover:bg-blue-700 whitespace-nowrap"
-                    >
-                      View Logs
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </DashboardLayout>
   );
