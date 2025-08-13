@@ -107,6 +107,17 @@ export default function UERANSIMPage() {
   const [autoScrollStream, setAutoScrollStream] = useState(true);
   const logStreamRef = useRef<HTMLDivElement>(null);
   const eventSourceRef = useRef<EventSource|null>(null);
+  // Ping (UE) SSE state
+  const [showPingModal, setShowPingModal] = useState(false);
+  const [pingTarget, setPingTarget] = useState<string>("");
+  const [pingCount, setPingCount] = useState<number>(5);
+  const [pingInterval, setPingInterval] = useState<number>(1);
+  const [pingInterface, setPingInterface] = useState<string>("uesimtun0");
+  const [pingLines, setPingLines] = useState<string[]>([]);
+  const [isPinging, setIsPinging] = useState(false);
+  const [pingExitCode, setPingExitCode] = useState<number|null>(null);
+  const pingEventSourceRef = useRef<EventSource|null>(null);
+  const pingCompletedRef = useRef(false);
 
   // User ID management
   const USER_ID_STORAGE = "5g-dashboard-user-id";
@@ -169,7 +180,7 @@ export default function UERANSIMPage() {
         }
       } catch {}
     };
-    const id = setInterval(poll, 5000);
+    const id = setInterval(poll, 10000);
     poll();
     return () => { cancelled = true; clearInterval(id); };
   }, [API_BASE, userId]);
@@ -202,7 +213,6 @@ export default function UERANSIMPage() {
       if (healthRes) {
         const data = await healthRes.json();
         if (healthRes.ok && data?.success) {
-          addLog(`NF health raw response: ${Object.keys(data?.nfs || {}).join(", ") || "<none>"}`);
           const normalized: Record<string, any> = {};
           Object.entries<any>(data?.nfs || {}).forEach(([name, info]) => {
             const canonical = mapCanonical(String(name));
@@ -217,7 +227,6 @@ export default function UERANSIMPage() {
       if (ipsRes) {
         const dataIps = await ipsRes.json();
         if (ipsRes.ok && dataIps?.success) {
-          addLog(`NF IPs raw response: ${Object.keys(dataIps?.nfs || {}).join(', ') || '<none>'}`);
           const normalizedIps: Record<string, any> = {};
           Object.entries<any>(dataIps?.nfs || {}).forEach(([name, info]) => {
             const canonical = mapCanonical(String(name));
@@ -335,15 +344,89 @@ export default function UERANSIMPage() {
     if (!userId) return; stopLogStreaming(); const url = buildStreamUrl(component, nfCode); if (!url) return;
     try {
       const es = new EventSource(url); eventSourceRef.current = es; setIsStreamingLogs(true); setLogStreamLines([]);
-      es.onmessage = (ev) => { if (!ev.data) return; try { const parsed = JSON.parse(ev.data); const line = parsed.msg ? `${parsed.container ? `[${parsed.container}] `: ""}${parsed.msg}` : ev.data; setLogStreamLines(p=>[...p,line]); } catch { setLogStreamLines(p=>[...p, ev.data]); } };
+      es.onmessage = (ev) => { if (!ev.data) return; try { const parsed = JSON.parse(ev.data); const line = parsed.msg ?? ev.data; setLogStreamLines(p=>[...p,line]); } catch { setLogStreamLines(p=>[...p, ev.data]); } };
       es.addEventListener("error", () => { setLogStreamLines(p=>[...p, "<< stream error >>"]); });
       es.addEventListener("info", (ev:any) => { if (ev?.data) setLogStreamLines(p=>[...p, `INFO: ${ev.data}`]); });
     } catch (e:any) { setLogStreamLines(p=>[...p, `Failed to open stream: ${e?.message || e}`]); setIsStreamingLogs(false); }
   };
   const openLogModal = (component: "core"|"gnb"|"ue") => { setLogStreamComponent(component); setShowLogModal(true); if (component !== "core") setLogStreamNf("ALL"); startLogStreaming(component, component === "core" ? (nfLogTarget || logStreamNf) : "ALL"); };
   const closeLogModal = () => { stopLogStreaming(); setShowLogModal(false); };
-  useEffect(() => { if (autoScrollStream && logStreamRef.current) logStreamRef.current.scrollTop = logStreamRef.current.scrollHeight; }, [logStreamLines, autoScrollStream]);
-  useEffect(() => () => { stopLogStreaming(); }, []);
+  // Ping helpers
+  const stopPing = () => { if (pingEventSourceRef.current) { pingEventSourceRef.current.close(); pingEventSourceRef.current = null; } setIsPinging(false); };
+  const startPing = async () => {
+    if (!userId || ueStatus !== 'running' || !pingTarget) return;
+    stopPing();
+    pingCompletedRef.current = false;
+    setPingLines([]); setPingExitCode(null); setIsPinging(true);
+    const params = new URLSearchParams();
+    params.set('target', pingTarget.trim());
+    if (pingCount) params.set('count', String(pingCount));
+    if (pingInterval) params.set('interval', String(pingInterval));
+    if (pingInterface) params.set('interface', pingInterface.trim());
+    const url = `${API_BASE}/api/users/${encodeURIComponent(userId)}/ue/ping/stream?${params.toString()}`;
+    try {
+      const es = new EventSource(url);
+      pingEventSourceRef.current = es;
+      es.onmessage = (ev) => {
+        if (!ev.data) return;
+        try {
+          const parsed = JSON.parse(ev.data);
+          const line = parsed.line || parsed.msg || ev.data;
+          if (line) setPingLines(p=>[...p, line]);
+          if (parsed.event === 'done') {
+            pingCompletedRef.current = true;
+            if (typeof parsed.exit_code === 'number') setPingExitCode(parsed.exit_code);
+            setPingLines(p=>[...p, (typeof parsed.exit_code === 'number' && parsed.exit_code === 0) ? '<< ping completed successfully >>' : `<< ping completed (exit ${parsed.exit_code ?? 'unknown'}) >>`]);
+            stopPing();
+          }
+        } catch {
+          setPingLines(p=>[...p, ev.data]);
+        }
+      };
+      es.addEventListener('done', (ev:any) => {
+        pingCompletedRef.current = true;
+        try {
+          const data = JSON.parse(ev.data || '{}');
+          if (typeof data.exit_code === 'number') setPingExitCode(data.exit_code);
+          setPingLines(p=>[...p, (typeof data.exit_code === 'number' && data.exit_code === 0) ? '<< ping completed successfully >>' : `<< ping completed (exit ${data.exit_code ?? 'unknown'}) >>`]);
+        } catch {
+          setPingLines(p=>[...p, '<< ping completed >>']);
+        }
+        stopPing();
+      });
+      es.addEventListener('error', (ev:any) => {
+        if (!pingCompletedRef.current) {
+          setPingLines(p=>[...p, '<< ping error >>']);
+        }
+        stopPing();
+      });
+    } catch (e:any) {
+      setPingLines([`Failed to start ping: ${e?.message || e}`]);
+      setIsPinging(false);
+    }
+  };
+  const openPingModal = () => {
+    // Attempt to prepopulate target with ext-dn container IP if empty
+    if (!pingTarget) {
+      // Try several key variants or fuzzy match for ext-dn in nfIps
+      const direct = nfIps['EXT-DN'] || nfIps['EXT_DN'] || nfIps['EXTDN'];
+      let candidateInfo: any = direct;
+      if (!candidateInfo) {
+        const found = Object.entries(nfIps||{}).find(([k]) => {
+          const lk = k.toLowerCase();
+          return lk.includes('ext') && lk.includes('dn');
+        });
+        if (found) candidateInfo = found[1];
+      }
+      if (candidateInfo) {
+        const ips: string[] = Array.isArray(candidateInfo?.ips) ? candidateInfo.ips.filter(Boolean) : candidateInfo?.ip ? [candidateInfo.ip] : [];
+        if (ips.length) setPingTarget(ips[0]);
+      }
+    }
+    setShowPingModal(true);
+  };
+  const closePingModal = () => { stopPing(); setShowPingModal(false); };
+  useEffect(() => () => { stopLogStreaming(); stopPing(); }, []);
 
   // Status badge component
   const StatusBadge = ({ status }: { status: typeof coreStatus }) => (
@@ -448,6 +531,7 @@ export default function UERANSIMPage() {
                     <>
                       <button onClick={stopUe} disabled={isUeBusy} className="inline-flex items-center rounded-lg bg-red-600 hover:bg-red-700 disabled:bg-red-800/50 px-4 py-2 text-sm font-semibold text-white transition-all">Stop UE</button>
                       <button onClick={() => openLogModal('ue')} className="inline-flex items-center rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm font-semibold text-white transition-all" title="View logs">View Logs</button>
+                      <button onClick={openPingModal} className="inline-flex items-center rounded-lg bg-indigo-600 hover:bg-indigo-700 px-3 py-2 text-sm font-semibold text-white transition-all" title="Ping from UE">Ping DN</button>
                     </>
                   )}
                 </div>
@@ -481,7 +565,7 @@ export default function UERANSIMPage() {
                     <div key={nf.key} className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm">
                       <div className="flex items-start justify-between gap-3">
                         <h4 className="text-xl font-semibold text-gray-900 dark:text-white leading-tight mt-1">{nf.key}</h4>
-                        <div className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${running ? "bg-green-600 text-white" : info || ipInfo ? "bg-gray-600 text-white" : "bg-yellow-600 text-white"}`}>
+                        <div className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${info || ipInfo ? "bg-gray-600 text-white" : "bg-yellow-600 text-white"}`}>
                           <span className={`h-2.5 w-2.5 rounded-full ${running ? "bg-green-300 animate-pulse" : info || ipInfo ? "bg-gray-300" : "bg-yellow-300 animate-pulse"}`} />
                           {ips.length > 0 && (
                             <div className="flex flex-wrap gap-1 justify-start">
@@ -501,13 +585,11 @@ export default function UERANSIMPage() {
       </div>
       {showLogModal && (
         <div className="fixed inset-0 z-[999] flex items-start md:items-center justify-center p-4 bg-gradient-to-br from-slate-900/90 via-slate-800/90 to-slate-900/90 backdrop-blur-md transition-opacity">
-          <div className="relative group w-full max-w-7xl">
-            {/* Glow / gradient frame */}
-            <div className="pointer-events-none absolute -inset-0.5 rounded-2xl bg-gradient-to-r from-blue-500 via-indigo-500 to-fuchsia-500 opacity-60 blur group-hover:opacity-90 transition-opacity" />
+          <div className="relative group w-full max-w-10xl">
             {/* Modal content */}
             <div className="relative rounded-2xl bg-white/90 dark:bg-gray-900/85 backdrop-blur-xl shadow-2xl ring-1 ring-black/5 dark:ring-white/10 flex flex-col max-h-[90vh] overflow-hidden">
               {/* Header / Toolbar */}
-              <div className="sticky top-0 z-10 flex items-center gap-4 px-6 py-4 bg-gradient-to-r from-blue-600/90 via-indigo-600/90 to-purple-600/90 text-white border-b border-white/10">
+              <div className="sticky top-0 z-10 flex items-center gap-4 px-6 py-4 bg-blue-600/90 text-white border-b border-white/10">
                 <h2 className="text-lg font-semibold tracking-wide drop-shadow-sm">
                   Live Logs — {logStreamComponent?.toUpperCase()} {logStreamComponent === 'core' && (logStreamNf || nfLogTarget) !== 'ALL' ? `(${logStreamNf})` : ''}
                 </h2>
@@ -547,10 +629,22 @@ export default function UERANSIMPage() {
                   logStreamLines.map((l,i) => {
                     const lower = l.toLowerCase();
                     const color = lower.includes('error') ? 'text-red-600 dark:text-red-400' : lower.includes('warn') ? 'text-amber-600 dark:text-amber-400' : (lower.includes('started') || lower.includes('running') || lower.includes('listening')) ? 'text-emerald-600 dark:text-emerald-400' : lower.includes('fail') ? 'text-rose-600 dark:text-rose-400' : 'text-gray-800 dark:text-gray-200';
+                    const isAsciiTable = (l.includes('|') && /[-]{3,}/.test(l)) || /\bUEs' Information\b|\bgNBs' Information\b/i.test(l);
+                    if (isAsciiTable) {
+                      return (
+                        <pre
+                          key={i}
+                          className={`relative group pl-3 pr-2 py-1 rounded-md transition-colors overflow-x-auto scrollbar-thin scrollbar-thumb-indigo-500/30 scrollbar-track-transparent ${color} whitespace-pre ${i % 2 === 0 ? 'bg-white/40 dark:bg-white/5' : 'bg-white/20 dark:bg-white/0'} hover:bg-indigo-500/10 dark:hover:bg-indigo-400/10`}
+                        >
+                          <span className="absolute left-0 top-0 h-full w-0.5 rounded-full bg-gradient-to-b from-indigo-500 via-purple-500 to-pink-500 opacity-60 group-hover:opacity-100 transition-opacity" />
+                          {l}
+                        </pre>
+                      );
+                    }
                     return (
                       <div
                         key={i}
-                        className={`relative group pl-3 pr-2 py-1 rounded-md transition-colors ${color} ${i % 2 === 0 ? 'bg-white/40 dark:bg-white/5' : 'bg-white/20 dark:bg-white/0'} hover:bg-indigo-500/10 dark:hover:bg-indigo-400/10`}
+                        className={`relative group pl-3 pr-2 py-1 rounded-md transition-colors break-words ${color} ${i % 2 === 0 ? 'bg-white/40 dark:bg-white/5' : 'bg-white/20 dark:bg-white/0'} hover:bg-indigo-500/10 dark:hover:bg-indigo-400/10`}
                       >
                         <span className="absolute left-0 top-0 h-full w-0.5 rounded-full bg-gradient-to-b from-indigo-500 via-purple-500 to-pink-500 opacity-60 group-hover:opacity-100 transition-opacity" />
                         {l}
@@ -565,6 +659,45 @@ export default function UERANSIMPage() {
                 <span>{isStreamingLogs ? 'Streaming Active' : 'Stream Paused'}</span>
                 <span className="h-1.5 w-1.5 rounded-full animate-pulse bg-gradient-to-r from-blue-500 via-indigo-500 to-fuchsia-500" />
                 <span className="ml-auto font-mono text-gray-500 dark:text-gray-500">Lines: {logStreamLines.length}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {showPingModal && (
+        <div className="fixed inset-0 z-[999] flex items-start md:items-center justify-center p-4 bg-gradient-to-br from-slate-900/90 via-slate-800/90 to-slate-900/90 backdrop-blur-md transition-opacity">
+          <div className="relative group w-full max-w-4xl">
+            <div className="relative rounded-2xl bg-white/90 dark:bg-gray-900/85 backdrop-blur-xl shadow-2xl ring-1 ring-black/5 dark:ring-white/10 flex flex-col max-h-[90vh] overflow-hidden">
+              <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 px-6 py-4 bg-blue-600/90 text-white border-b border-white/10">
+                <h2 className="text-lg font-semibold tracking-wide">UE Ping</h2>
+                <input
+                  type="text"
+                  placeholder="Target (e.g. 8.8.8.8 or host)"
+                  value={pingTarget}
+                  onChange={(e)=>setPingTarget(e.target.value)}
+                  className="flex-1 min-w-[160px] rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-sm placeholder:text-white/60 outline-none"
+                />
+                <input type="number" min={1} max={100} value={pingCount} onChange={(e)=>setPingCount(Math.min(100, Math.max(1, Number(e.target.value)||5)))} className="w-20 rounded bg-white/20 focus:bg白/30 px-2 py-1 text-sm outline-none" title="Count" />
+                <input type="number" step="0.1" min={0.1} max={5} value={pingInterval} onChange={(e)=>setPingInterval(Math.min(5, Math.max(0.1, Number(e.target.value)||1)))} className="w-24 rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-sm outline-none" title="Interval (s)" />
+                <input type="text" value={pingInterface} onChange={(e)=>setPingInterface(e.target.value)} className="w-28 rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-sm outline-none" title="Interface" />
+                {!isPinging ? (
+                  <button onClick={startPing} disabled={!pingTarget} className="rounded bg-green-500/80 hover:bg-green-600 disabled:bg-green-800/50 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide">Start</button>
+                ) : (
+                  <button onClick={stopPing} className="rounded bg-red-500/80 hover:bg-red-600 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide">Stop</button>
+                )}
+                <button onClick={closePingModal} className="ml-auto rounded bg-white/20 hover:bg-white/30 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide">Close</button>
+              </div>
+              <div className="flex-1 overflow-y-auto px-6 py-4 font-mono text-[14px] leading-relaxed bg-gradient-to-b from-transparent via-white/40 dark:via-gray-900/40 to-transparent text-gray-800 dark:text-gray-100 space-y-0.5 scrollbar-thin scrollbar-thumb-indigo-500/40 scrollbar-track-transparent">
+                {pingLines.length === 0 ? (
+                  <div className="italic text-gray-500 dark:text-gray-400">{isPinging ? 'Starting ping...' : 'Enter a target and start ping.'}</div>
+                ) : pingLines.map((l,i)=>(
+                  <div key={i} className={`pl-2 pr-2 py-0.5 rounded ${l.toLowerCase().includes('error')?'text-red-600 dark:text-red-400': l.includes('bytes from')?'text-emerald-600 dark:text-emerald-400':'text-gray-700 dark:text-gray-200'} ${i%2===0?'bg-white/40 dark:bg-white/5':'bg-white/20 dark:bg-white/0'}`}>{l}</div>
+                ))}
+              </div>
+              <div className="flex items-center gap-4 px-6 py-2 border-t border-white/10 text-[11px] uppercase tracking-wide text-gray-600 dark:text-gray-400 bg-white/50 dark:bg-gray-900/60 backdrop-blur">
+                <span>{isPinging ? 'Ping Running' : 'Idle'}</span>
+                {pingExitCode !== null && <span className="font-mono">Exit: {pingExitCode}</span>}
+                <span className="ml-auto font-mono text-gray-500 dark:text-gray-500">Lines: {pingLines.length}</span>
               </div>
             </div>
           </div>
