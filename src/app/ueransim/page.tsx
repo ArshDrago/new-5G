@@ -19,6 +19,7 @@ export default function UERANSIMPage() {
   const [ueTunnelIps, setUeTunnelIps] = useState<string[]>([]);
   const [ueName, setUeName] = useState<string | null>(null); // backward compat
   const [ueTunnelInterface, setUeTunnelInterface] = useState<string | null>(null);
+  const [ueImsi, setUeImsi] = useState<string | null>(null);
 
   // System logs (app events)
   const [logs, setLogs] = useState<string[]>([]);
@@ -114,6 +115,8 @@ export default function UERANSIMPage() {
   const [pingInterval, setPingInterval] = useState<number>(1);
   const [pingInterface, setPingInterface] = useState<string>("uesimtun0");
   const [pingLines, setPingLines] = useState<string[]>([]);
+  // Persisted UE metadata storage keys
+  const UE_META_STORAGE = { iface: 'ue-tunnel-interface', name: 'ue-name', ips: 'ue-tunnel-ips', imsi: 'ue-imsi' } as const;
   const [isPinging, setIsPinging] = useState(false);
   const [pingExitCode, setPingExitCode] = useState<number|null>(null);
   const pingEventSourceRef = useRef<EventSource|null>(null);
@@ -138,6 +141,27 @@ export default function UERANSIMPage() {
     return "";
   };
   useEffect(() => { void ensureUserId(); /* eslint-disable-line */ }, []);
+  // Restore persisted UE tunnel metadata (if any) on first load
+  useEffect(() => {
+    try {
+      const storedIface = localStorage.getItem(UE_META_STORAGE.iface);
+      const storedName = localStorage.getItem(UE_META_STORAGE.name);
+      const storedIps = localStorage.getItem(UE_META_STORAGE.ips);
+      const storedImsi = localStorage.getItem(UE_META_STORAGE.imsi);
+      if (storedIface && !ueTunnelInterface) setUeTunnelInterface(storedIface);
+      if (storedName && !ueName) setUeName(storedName);
+      if (storedIps && ueTunnelIps.length === 0) {
+        const parsed = JSON.parse(storedIps);
+        if (Array.isArray(parsed) && parsed.length) {
+          setUeTunnelIps(parsed.filter(Boolean));
+          setUeTunnelIp(parsed[0] || null);
+        }
+      }
+      if (storedImsi && !ueImsi) setUeImsi(storedImsi);
+    } catch {}
+  // run only once
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // App log helper
   const addLog = (message: string) => {
@@ -177,6 +201,24 @@ export default function UERANSIMPage() {
         if (!cancelled && ueRes && ueRes.ok) {
           const data = await ueRes.json();
             setUeStatus(mapStatus(data?.ue_status?.status ?? data?.status));
+            // Attempt to extract UE tunnel/interface info from status response
+            try {
+              const u = data?.ue_status || data;
+              if (u) {
+                if (u.tunnel_interface && u.tunnel_interface !== ueTunnelInterface) {
+                  setUeTunnelInterface(u.tunnel_interface); localStorage.setItem(UE_META_STORAGE.iface, u.tunnel_interface);
+                }
+                if (u.ue_name && u.ue_name !== ueName) {
+                  setUeName(u.ue_name); localStorage.setItem(UE_META_STORAGE.name, u.ue_name);
+                }
+                const ips = Array.isArray(u.tunnel_ips) ? u.tunnel_ips.filter(Boolean) : (u.tunnel_ip ? [u.tunnel_ip] : []);
+                if (ips.length && (ueTunnelIps.length === 0 || ips.join('|') !== ueTunnelIps.join('|'))) {
+                  setUeTunnelIps(ips); setUeTunnelIp(ips[0]); localStorage.setItem(UE_META_STORAGE.ips, JSON.stringify(ips));
+                }
+                const imsiFromStatus = u.imsi || u.IMSI || (typeof u.supi === 'string' && u.supi.startsWith('imsi-') ? u.supi.slice(5) : null);
+                if (imsiFromStatus && imsiFromStatus !== ueImsi) { setUeImsi(imsiFromStatus); localStorage.setItem(UE_META_STORAGE.imsi, imsiFromStatus); }
+              }
+            } catch {}
         }
       } catch {}
     };
@@ -297,14 +339,17 @@ export default function UERANSIMPage() {
     try {
       const res = await fetch(`${API_BASE}/api/users/${encodeURIComponent(uid)}/ue/deploy`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await res.json();
+      // addLog(`UE deploy response: ${JSON.stringify(data)}`);
       if (!res.ok || data?.success !== true) throw new Error(data?.error || data?.message || `UE deploy failed (HTTP ${res.status})`);
       addLog(data?.message || "UE deployed"); setUeStatus("running");
-      if (data?.tunnel_interface) { setUeTunnelInterface(data.tunnel_interface); addLog(`UE tunnel interface: ${data.tunnel_interface}`); }
-      if (data?.ue_name) { setUeName(data.ue_name); addLog(`UE name: ${data.ue_name}`); }
+      if (data?.tunnel_interface) { setUeTunnelInterface(data.tunnel_interface); try { localStorage.setItem(UE_META_STORAGE.iface, data.tunnel_interface); } catch {}; addLog(`UE tunnel interface: ${data.tunnel_interface}`); }
+      if (data?.ue_name) { setUeName(data.ue_name); try { localStorage.setItem(UE_META_STORAGE.name, data.ue_name); } catch {}; addLog(`UE name: ${data.ue_name}`); }
       if (Array.isArray(data?.tunnel_ips)) {
         setUeTunnelIps(data.tunnel_ips.filter(Boolean));
-        if (data.tunnel_ips.length) { setUeTunnelIp(data.tunnel_ips[0]); addLog(`UE tunnel IPs: ${data.tunnel_ips.join(', ')}`); }
-      } else if (data?.tunnel_ip) { setUeTunnelIp(data.tunnel_ip); setUeTunnelIps([data.tunnel_ip]); addLog(`UE tunnel IP: ${data.tunnel_ip}`); }
+        if (data.tunnel_ips.length) { setUeTunnelIp(data.tunnel_ips[0]); try { localStorage.setItem(UE_META_STORAGE.ips, JSON.stringify(data.tunnel_ips.filter(Boolean))); } catch {}; addLog(`UE tunnel IPs: ${data.tunnel_ips.join(', ')}`); }
+      } else if (data?.tunnel_ip) { setUeTunnelIp(data.tunnel_ip); setUeTunnelIps([data.tunnel_ip]); try { localStorage.setItem(UE_META_STORAGE.ips, JSON.stringify([data.tunnel_ip])); } catch {}; addLog(`UE tunnel IP: ${data.tunnel_ip}`); }
+      const imsiFromDeploy = data?.imsi || data?.IMSI || (typeof data?.supi === 'string' && data.supi.startsWith('imsi-') ? data.supi.slice(5) : null);
+      if (imsiFromDeploy) { setUeImsi(imsiFromDeploy); try { localStorage.setItem(UE_META_STORAGE.imsi, imsiFromDeploy); } catch {}; addLog(`UE IMSI: ${imsiFromDeploy}`); }
     } catch (e:any) { addLog(`Error: ${e?.message || String(e)}`); setUeStatus("stopped"); } finally { setIsUeBusy(false); }
   };
   const stopUe = async () => {
@@ -326,7 +371,7 @@ export default function UERANSIMPage() {
     setIsDeletingUser(true); addLog(`Deleting user ${current}...`);
     try { await fetch(`${API_BASE}/api/users/${encodeURIComponent(current)}/destroy`, { method: "POST" }).catch(() => undefined); }
     finally {
-      try { localStorage.removeItem(USER_ID_STORAGE); } catch {}
+      try { localStorage.removeItem(USER_ID_STORAGE); localStorage.removeItem(UE_META_STORAGE.iface); localStorage.removeItem(UE_META_STORAGE.name); localStorage.removeItem(UE_META_STORAGE.ips); localStorage.removeItem(UE_META_STORAGE.imsi); } catch {}
       setUserId(""); setCoreStatus("stopped"); setGnbStatus("stopped"); setUeStatus("stopped"); addLog(`User ${current} deleted`); setIsDeletingUser(false);
     }
   };
@@ -532,6 +577,9 @@ export default function UERANSIMPage() {
                       <button onClick={stopUe} disabled={isUeBusy} className="inline-flex items-center rounded-lg bg-red-600 hover:bg-red-700 disabled:bg-red-800/50 px-4 py-2 text-sm font-semibold text-white transition-all">Stop UE</button>
                       <button onClick={() => openLogModal('ue')} className="inline-flex items-center rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm font-semibold text-white transition-all" title="View logs">View Logs</button>
                       <button onClick={openPingModal} className="inline-flex items-center rounded-lg bg-indigo-600 hover:bg-indigo-700 px-3 py-2 text-sm font-semibold text-white transition-all" title="Ping from UE">Ping DN</button>
+                      {ueImsi && (
+                        <span className="ml-auto inline-flex items-center rounded bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300 px-2 py-1 text-base font-mono" title="IMSI">IMSI: {ueImsi}</span>
+                      )}
                     </>
                   )}
                 </div>
@@ -655,7 +703,7 @@ export default function UERANSIMPage() {
               </div>
 
               {/* Footer status */}
-              <div className="flex items-center gap-4 px-6 py-2 border-t border-white/10 text-[11px] uppercase tracking-wide text-gray-600 dark:text-gray-400 bg-white/50 dark:bg-gray-900/60 backdrop-blur">
+              <div className="flex items-center gap-4 px-6 py-2 border-t border-white/10 text-base uppercase tracking-wide text-gray-600 dark:text-gray-400 bg-white/50 dark:bg-gray-900/60 backdrop-blur">
                 <span>{isStreamingLogs ? 'Streaming Active' : 'Stream Paused'}</span>
                 <span className="h-1.5 w-1.5 rounded-full animate-pulse bg-gradient-to-r from-blue-500 via-indigo-500 to-fuchsia-500" />
                 <span className="ml-auto font-mono text-gray-500 dark:text-gray-500">Lines: {logStreamLines.length}</span>
@@ -677,7 +725,7 @@ export default function UERANSIMPage() {
                   onChange={(e)=>setPingTarget(e.target.value)}
                   className="flex-1 min-w-[160px] rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-xl placeholder:text-white/60 outline-none"
                 />
-                <input type="number" min={1} max={100} value={pingCount} onChange={(e)=>setPingCount(Math.min(100, Math.max(1, Number(e.target.value)||5)))} className="w-20 rounded bg-white/20 focus:bg白/30 px-2 py-1 text-xl outline-none" title="Count" />
+                <input type="number" min={1} max={100} value={pingCount} onChange={(e)=>setPingCount(Math.min(100, Math.max(1, Number(e.target.value)||5)))} className="w-20 rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-xl outline-none" title="Count" />
                 {/* <input type="number" step="0.1" min={0.1} max={5} value={pingInterval} onChange={(e)=>setPingInterval(Math.min(5, Math.max(0.1, Number(e.target.value)||1)))} className="w-24 rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-sm outline-none" title="Interval (s)" /> */}
                 <input type="text" value={pingInterface} onChange={(e)=>setPingInterface(e.target.value)} className="w-28 rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-xl outline-none" title="Interface" />
                 {!isPinging ? (
