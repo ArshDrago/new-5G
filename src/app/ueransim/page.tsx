@@ -396,7 +396,7 @@ export default function UERANSIMPage() {
       });
       es.addEventListener('error', (ev:any) => {
         if (!pingCompletedRef.current) {
-          setPingLines(p=>[...p, '<< ping error >>']);
+          // setPingLines(p=>[...p, '<< ping error >>']);
         }
         stopPing();
       });
@@ -669,32 +669,32 @@ export default function UERANSIMPage() {
           <div className="relative group w-full max-w-4xl">
             <div className="relative rounded-2xl bg-white/90 dark:bg-gray-900/85 backdrop-blur-xl shadow-2xl ring-1 ring-black/5 dark:ring-white/10 flex flex-col max-h-[90vh] overflow-hidden">
               <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 px-6 py-4 bg-blue-600/90 text-white border-b border-white/10">
-                <h2 className="text-lg font-semibold tracking-wide">UE Ping</h2>
+                <h2 className="text-xl font-semibold tracking-wide">UE Ping</h2>
                 <input
                   type="text"
                   placeholder="Target (e.g. 8.8.8.8 or host)"
                   value={pingTarget}
                   onChange={(e)=>setPingTarget(e.target.value)}
-                  className="flex-1 min-w-[160px] rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-sm placeholder:text-white/60 outline-none"
+                  className="flex-1 min-w-[160px] rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-xl placeholder:text-white/60 outline-none"
                 />
-                <input type="number" min={1} max={100} value={pingCount} onChange={(e)=>setPingCount(Math.min(100, Math.max(1, Number(e.target.value)||5)))} className="w-20 rounded bg-white/20 focus:bg白/30 px-2 py-1 text-sm outline-none" title="Count" />
-                <input type="number" step="0.1" min={0.1} max={5} value={pingInterval} onChange={(e)=>setPingInterval(Math.min(5, Math.max(0.1, Number(e.target.value)||1)))} className="w-24 rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-sm outline-none" title="Interval (s)" />
-                <input type="text" value={pingInterface} onChange={(e)=>setPingInterface(e.target.value)} className="w-28 rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-sm outline-none" title="Interface" />
+                <input type="number" min={1} max={100} value={pingCount} onChange={(e)=>setPingCount(Math.min(100, Math.max(1, Number(e.target.value)||5)))} className="w-20 rounded bg-white/20 focus:bg白/30 px-2 py-1 text-xl outline-none" title="Count" />
+                {/* <input type="number" step="0.1" min={0.1} max={5} value={pingInterval} onChange={(e)=>setPingInterval(Math.min(5, Math.max(0.1, Number(e.target.value)||1)))} className="w-24 rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-sm outline-none" title="Interval (s)" /> */}
+                <input type="text" value={pingInterface} onChange={(e)=>setPingInterface(e.target.value)} className="w-28 rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-xl outline-none" title="Interface" />
                 {!isPinging ? (
-                  <button onClick={startPing} disabled={!pingTarget} className="rounded bg-green-500/80 hover:bg-green-600 disabled:bg-green-800/50 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide">Start</button>
+                  <button onClick={startPing} disabled={!pingTarget} className="rounded bg-green-500/80 hover:bg-green-600 disabled:bg-green-800/50 px-3 py-1 text-xl font-semibold uppercase tracking-wide">Start</button>
                 ) : (
-                  <button onClick={stopPing} className="rounded bg-red-500/80 hover:bg-red-600 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide">Stop</button>
+                  <button onClick={stopPing} className="rounded bg-red-500/80 hover:bg-red-600 px-3 py-1.5 text-xl font-semibold uppercase tracking-wide">Stop</button>
                 )}
-                <button onClick={closePingModal} className="ml-auto rounded bg-white/20 hover:bg-white/30 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide">Close</button>
+                <button onClick={closePingModal} className="ml-auto rounded bg-white/20 hover:bg-white/30 px-3 py-1 text-xl font-semibold uppercase tracking-wide">Close</button>
               </div>
-              <div className="flex-1 overflow-y-auto px-6 py-4 font-mono text-[14px] leading-relaxed bg-gradient-to-b from-transparent via-white/40 dark:via-gray-900/40 to-transparent text-gray-800 dark:text-gray-100 space-y-0.5 scrollbar-thin scrollbar-thumb-indigo-500/40 scrollbar-track-transparent">
+              <div className="flex-1 overflow-y-auto px-6 py-4 font-mono text-[20px] leading-relaxed bg-gradient-to-b from-transparent via-white/40 dark:via-gray-900/40 to-transparent text-gray-800 dark:text-gray-100 space-y-0.5 scrollbar-thin scrollbar-thumb-indigo-500/40 scrollbar-track-transparent">
                 {pingLines.length === 0 ? (
                   <div className="italic text-gray-500 dark:text-gray-400">{isPinging ? 'Starting ping...' : 'Enter a target and start ping.'}</div>
                 ) : pingLines.map((l,i)=>(
                   <div key={i} className={`pl-2 pr-2 py-0.5 rounded ${l.toLowerCase().includes('error')?'text-red-600 dark:text-red-400': l.includes('bytes from')?'text-emerald-600 dark:text-emerald-400':'text-gray-700 dark:text-gray-200'} ${i%2===0?'bg-white/40 dark:bg-white/5':'bg-white/20 dark:bg-white/0'}`}>{l}</div>
                 ))}
               </div>
-              <div className="flex items-center gap-4 px-6 py-2 border-t border-white/10 text-[11px] uppercase tracking-wide text-gray-600 dark:text-gray-400 bg-white/50 dark:bg-gray-900/60 backdrop-blur">
+              <div className="flex items-center gap-4 px-6 py-2 border-t border-white/10 text-[15px] uppercase tracking-wide text-gray-600 dark:text-gray-400 bg-white/50 dark:bg-gray-900/60 backdrop-blur">
                 <span>{isPinging ? 'Ping Running' : 'Idle'}</span>
                 {pingExitCode !== null && <span className="font-mono">Exit: {pingExitCode}</span>}
                 <span className="ml-auto font-mono text-gray-500 dark:text-gray-500">Lines: {pingLines.length}</span>
