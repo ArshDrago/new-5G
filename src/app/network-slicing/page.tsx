@@ -162,7 +162,7 @@ export default function NetworkSlicingPage() {
 
           {/* Slice Characteristics */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card className="bg-white dark:bg-gray-800 shadow-sm">
+            <Card className="bg-white dark:bg-gray-800 shadow-sm border border-gray-300 dark:border-gray-600">
               <CardContent className="p-6">
                 <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
                   eMBB Characteristics
@@ -176,7 +176,7 @@ export default function NetworkSlicingPage() {
               </CardContent>
             </Card>
 
-            <Card className="bg-white dark:bg-gray-800 shadow-sm">
+            <Card className="bg-white dark:bg-gray-800 shadow-sm border border-gray-300 dark:border-gray-600">
               <CardContent className="p-6">
                 <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
                   URLLC Characteristics
@@ -190,7 +190,7 @@ export default function NetworkSlicingPage() {
               </CardContent>
             </Card>
 
-            <Card className="bg-white dark:bg-gray-800 shadow-sm">
+            <Card className="bg-white dark:bg-gray-800 shadow-sm border border-gray-300 dark:border-gray-600">
               <CardContent className="p-6">
                 <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
                   mMTC Characteristics
