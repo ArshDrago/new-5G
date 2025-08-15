@@ -597,7 +597,7 @@ export default function SharedCoreView() {
               ].map((nf) => (
                 <div
                   key={nf.name}
-                  className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm border border-gray-300 dark:border-gray-600"
+                  className="rounded-lg bg-gray-50 dark:bg-gray-900 p-4 shadow-lg border-2 border-gray-300 dark:border-gray-600"
                 >
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="font-semibold text-gray-900 dark:text-white">
