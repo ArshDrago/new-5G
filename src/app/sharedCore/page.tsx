@@ -322,7 +322,7 @@ export default function SharedCoreView() {
         </div>
 
         {/* UE Configuration Card */}
-        <Card className="bg-white dark:bg-gray-800 shadow-sm border border-gray-300 dark:border-gray-600">
+        <Card className="bg-gray-50 dark:bg-gray-900 shadow-lg border-2 border-gray-300 dark:border-gray-600">
           <CardContent className="p-6 space-y-6">
             {/* UE Status Information */}
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
