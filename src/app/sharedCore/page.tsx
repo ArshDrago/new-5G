@@ -29,6 +29,24 @@ export default function SharedCoreView() {
   const [pinging, setPinging] = useState(false);
   const [streamingLogs, setStreamingLogs] = useState(false);
 
+  // Ping modal state
+  const [showPingModal, setShowPingModal] = useState(false);
+  const [pingTarget, setPingTarget] = useState<string>("8.8.8.8");
+  const [pingCount, setPingCount] = useState<number>(5);
+  const [pingInterface, setPingInterface] = useState<string>("uesimtun0");
+  const [pingLines, setPingLines] = useState<string[]>([]);
+  const [isPinging, setIsPinging] = useState(false);
+  const [pingExitCode, setPingExitCode] = useState<number | null>(null);
+  const pingEventSourceRef = useRef<EventSource | null>(null);
+
+  // Download modal state
+  const [showDownloadModal, setShowDownloadModal] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<string>("");
+  const [downloadLines, setDownloadLines] = useState<string[]>([]);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadExitCode, setDownloadExitCode] = useState<number | null>(null);
+  const downloadEventSourceRef = useRef<EventSource | null>(null);
+
   const logRef = useRef<HTMLDivElement>(null);
   const pingLogRef = useRef<HTMLDivElement>(null);
   const downloadLogRef = useRef<HTMLDivElement>(null);
@@ -61,7 +79,8 @@ export default function SharedCoreView() {
     }
   }, [showDownloadLog, downloadLog]);
 
-  useEffect(() => {
+  // Terminal output display
+  const [isTerminalStreaming, setIsTerminalStreaming] = useState(false);  useEffect(() => {
     if (!streamingLogs || !userId) return;
 
     eventSourceRef.current = new EventSource(`http://localhost:5000/logs/${userId}`);
@@ -220,6 +239,139 @@ export default function SharedCoreView() {
     window.open(`/packetcapture/${userId}`, "_blank");
   };
 
+  // UE Log Output functions - removed as requested
+
+  // Ping modal functions
+  const openPingModal = () => {
+    setShowPingModal(true);
+    setPingLines([]);
+    setPingExitCode(null);
+  };
+
+  const closePingModal = () => {
+    stopPing();
+    setShowPingModal(false);
+  };
+
+  const startPing = () => {
+    if (!pingTarget || isPinging || !userId) return;
+    
+    setIsPinging(true);
+    setPingLines([]);
+    setPingExitCode(null);
+    
+    try {
+      const url = `http://localhost:5000/ping_stream/${userId}?target=${encodeURIComponent(pingTarget)}&count=${pingCount}&interface=${encodeURIComponent(pingInterface)}`;
+      const es = new EventSource(url);
+      pingEventSourceRef.current = es;
+      
+      es.onmessage = (ev) => {
+        if (!ev.data) return;
+        try {
+          const parsed = JSON.parse(ev.data);
+          if (parsed.exit_code !== undefined) {
+            setPingExitCode(parsed.exit_code);
+            setIsPinging(false);
+            es.close();
+          } else {
+            const line = parsed.msg ?? ev.data;
+            setPingLines(p => [...p, line]);
+          }
+        } catch {
+          setPingLines(p => [...p, ev.data]);
+        }
+      };
+      
+      es.addEventListener("error", () => {
+        setPingLines(p => [...p, "<< ping error >>"]);
+        setIsPinging(false);
+      });
+    } catch (e: any) {
+      setPingLines(p => [...p, `Failed to start ping: ${e?.message || e}`]);
+      setIsPinging(false);
+    }
+  };
+
+  const stopPing = () => {
+    if (pingEventSourceRef.current) {
+      pingEventSourceRef.current.close();
+      pingEventSourceRef.current = null;
+    }
+    setIsPinging(false);
+  };
+
+  // Download modal functions
+  const openDownloadModal = () => {
+    setShowDownloadModal(true);
+    setDownloadLines([]);
+    setDownloadExitCode(null);
+    setSelectedFile("");
+  };
+
+  const closeDownloadModal = () => {
+    stopDownload();
+    setShowDownloadModal(false);
+  };
+
+  const downloadFiles = [
+    { id: "debian-iso", name: "Debian ISO", size: "3.8GB", url: "https://cdimage.debian.org/debian-cd/current/amd64/iso-dvd/debian-12.2.0-amd64-DVD-1.iso", description: "Latest Debian Linux DVD" },
+    { id: "ubuntu-iso", name: "Ubuntu ISO", size: "4.7GB", url: "http://releases.ubuntu.com/22.04/ubuntu-22.04.3-desktop-amd64.iso", description: "Ubuntu 22.04 Desktop" },
+    { id: "centos-iso", name: "CentOS ISO", size: "9.6GB", url: "https://mirror.centos.org/centos/7/isos/x86_64/CentOS-7-x86_64-DVD-2009.iso", description: "CentOS 7 DVD ISO" },
+    { id: "fedora-iso", name: "Fedora ISO", size: "2.1GB", url: "https://download.fedoraproject.org/pub/fedora/linux/releases/39/Workstation/x86_64/iso/Fedora-Workstation-Live-x86_64-39-1.5.iso", description: "Fedora 39 Workstation" },
+    { id: "opensuse-iso", name: "openSUSE ISO", size: "4.3GB", url: "https://download.opensuse.org/distribution/leap/15.5/iso/openSUSE-Leap-15.5-DVD-x86_64-Media.iso", description: "openSUSE Leap 15.5" },
+    { id: "kali-iso", name: "Kali Linux ISO", size: "3.5GB", url: "https://cdimage.kali.org/kali-2023.4/kali-linux-2023.4-installer-amd64.iso", description: "Kali Linux 2023.4" }
+  ];
+
+  const startDownload = () => {
+    if (!selectedFile || isDownloading || !userId) return;
+    
+    const file = downloadFiles.find(f => f.id === selectedFile);
+    if (!file) return;
+    
+    setIsDownloading(true);
+    setDownloadLines([]);
+    setDownloadExitCode(null);
+    
+    try {
+      const url = `http://localhost:5000/download_file_stream/${userId}?url=${encodeURIComponent(file.url)}&filename=${encodeURIComponent(file.name)}`;
+      const es = new EventSource(url);
+      downloadEventSourceRef.current = es;
+      
+      es.onmessage = (ev) => {
+        if (!ev.data) return;
+        try {
+          const parsed = JSON.parse(ev.data);
+          if (parsed.exit_code !== undefined) {
+            setDownloadExitCode(parsed.exit_code);
+            setIsDownloading(false);
+            es.close();
+          } else {
+            const line = parsed.msg ?? ev.data;
+            setDownloadLines(p => [...p, line]);
+          }
+        } catch {
+          setDownloadLines(p => [...p, ev.data]);
+        }
+      };
+      
+      es.addEventListener("error", () => {
+        setDownloadLines(p => [...p, "<< download error >>"]);
+        setIsDownloading(false);
+      });
+    } catch (e: any) {
+      setDownloadLines(p => [...p, `Failed to start download: ${e?.message || e}`]);
+      setIsDownloading(false);
+    }
+  };
+
+  const stopDownload = () => {
+    if (downloadEventSourceRef.current) {
+      downloadEventSourceRef.current.close();
+      downloadEventSourceRef.current = null;
+    }
+    setIsDownloading(false);
+  };
+
   return (
     <DashboardLayout>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
@@ -321,146 +473,148 @@ export default function SharedCoreView() {
           </div>
         </div>
 
-        {/* UE Configuration Card */}
-        <Card className="bg-gray-50 dark:bg-gray-900 shadow-lg border-2 border-gray-300 dark:border-gray-600">
-          <CardContent className="p-6 space-y-6">
-            {/* UE Status Information */}
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-              <div>
-                <h4 className="text-xl font-semibold text-gray-900 dark:text-white">UE - User Equipment</h4>
-                {supi && (
-                  <div className="mt-2">
-                    <h4 className="text-xl font-semibold text-green-600 dark:text-green-400">SUPI: {supi}</h4>
-                  </div>
-                )}
-              </div>
-              <div className="flex flex-col items-start">
-                <div className="flex flex-wrap items-center justify-between gap-6 w-full mt-4">
-                  {/* UE IP & Tunnel Info */}
-                  <div className="flex flex-col space-y-1">
-                    {/* UE IP */}
-                    {ueIp && (
-                      <div className="text-xl text-gray-600 dark:text-gray-300">
-                        UE IP:{" "}
-                        <span className="font-mono font-semibold">{ueIp}</span>
+        {/* Two-Pane Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Left Pane - Controls */}
+          <div className="space-y-4">
+            {/* UE Configuration */}
+            <div className="rounded-lg bg-gray-50 dark:bg-gray-900 p-6 shadow-lg border-2 border-gray-300 dark:border-gray-600">
+              <div className="space-y-6">
+                {/* UE Status Information */}
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                  <div>
+                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white">UE - User Equipment</h3>
+                    {supi && (
+                      <div className="mt-2">
+                        <h4 className="text-lg font-semibold text-green-600 dark:text-green-400">SUPI: {supi}</h4>
                       </div>
                     )}
                   </div>
-                  <div className="flex flex-col space-y-1">
-                    {/* Tunnel Interface */}
-                    {tunInterface && (
-                      <div className="text-xl text-gray-600 dark:text-gray-300">
-                        TUN:{" "}
-                        <span className="font-mono font-semibold">{tunInterface}</span>
+                  <div className="flex flex-col items-start">
+                    <div className="flex flex-wrap items-center justify-between gap-6 w-full mt-4">
+                      {/* UE IP & Tunnel Info */}
+                      <div className="flex flex-col space-y-1">
+                        {/* UE IP */}
+                        {ueIp && (
+                          <div className="text-lg text-gray-600 dark:text-gray-300">
+                            UE IP:{" "}
+                            <span className="font-mono font-semibold">{ueIp}</span>
+                          </div>
+                        )}
                       </div>
-                    )}
+                      <div className="flex flex-col space-y-1">
+                        {/* Tunnel Interface */}
+                        {tunInterface && (
+                          <div className="text-lg text-gray-600 dark:text-gray-300">
+                            TUN:{" "}
+                            <span className="font-mono font-semibold">{tunInterface}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
+                </div>
+
+                {/* DNN + Slice Selection */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <ThemedDropdown
+                    label="SST"
+                    selected={sst}
+                    onChange={setSst}
+                    options={[
+                      { value: "1", label: "1 — eMBB" },
+                      { value: "2", label: "2 — URLLC" },
+                      { value: "3", label: "3 — mMTC" },
+                    ]}
+                  />
+                  <ThemedDropdown
+                    label="SD"
+                    selected={sd}
+                    onChange={setSd}
+                    options={[
+                      { value: "16777215", label: "0xFFFFFF" },
+                    ]}
+                  />
+                  <ThemedDropdown
+                    label="DNN"
+                    selected={dnn}
+                    onChange={setDnn}
+                    options={dnnOptions}
+                  />
+                </div>
+
+                {/* Button Controls */}
+                <div className="flex flex-wrap gap-3">
+                  <Button 
+                    onClick={openPingModal} 
+                    disabled={!userId}
+                    className="relative"
+                  >
+                    <Globe2Icon className="w-4 h-4 mr-2" />
+                    Ping Internet
+                  </Button>
+
+                  <Button onClick={openDownloadModal} disabled={!userId}>
+                    <DownloadIcon className="w-4 h-4 mr-2" />
+                    Download File via 5G
+                  </Button>
+
+                  <Button onClick={viewPcap} disabled={!userId}>
+                    <FileSearchIcon className="w-4 h-4 mr-2" />
+                    View Packet Capture
+                  </Button>
                 </div>
               </div>
             </div>
-
-            {/* DNN + Slice Selection */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <ThemedDropdown
-                label="SST"
-                selected={sst}
-                onChange={setSst}
-                options={[
-                  { value: "1", label: "1 — eMBB" },
-                  { value: "2", label: "2 — URLLC" },
-                  { value: "3", label: "3 — mMTC" },
-                ]}
-              />
-              <ThemedDropdown
-                label="SD"
-                selected={sd}
-                onChange={setSd}
-                options={[
-                  { value: "16777215", label: "0xFFFFFF" },
-                ]}
-              />
-              <ThemedDropdown
-                label="DNN"
-                selected={dnn}
-                onChange={setDnn}
-                options={dnnOptions}
-              />
-            </div>
-
-            {/* Button Controls */}
-            <div className="flex flex-wrap gap-3">
-              <Button 
-                onClick={pingInternet} 
-                disabled={!userId || pinging}
-                className="relative"
-              >
-                {pinging ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    Pinging...
-                  </>
-                ) : (
-                  <>
-                    <Globe2Icon className="w-4 h-4 mr-2" />
-                    Ping Internet
-                  </>
-                )}
-              </Button>
-
-              <Button onClick={downloadFile} disabled={!userId}>
-                <DownloadIcon className="w-4 h-4 mr-2" />
-                Download File via 5G
-              </Button>
-
-              <Button onClick={viewPcap} disabled={!userId}>
-                <FileSearchIcon className="w-4 h-4 mr-2" />
-                View Packet Capture
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* UE Logs Window - Full Width */}
-        {log && (
-          <div className="flex flex-col">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                UE Log Output
-              </h2>
-              <div className="flex items-center gap-2">
-                <a
-                  href="/ue-log-guide"
-                  target="_blank"
-                  className="text-sm text-green-600 dark:text-green-400 hover:underline whitespace-nowrap"
-                >
-                  What do these logs mean?
-                </a>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowLog(!showLog)}
-                  className="text-sm"
-                >
-                  {showLog ? (
-                    <>
-                      <ChevronUp className="w-4 h-4 mr-1" />
-                      Collapse
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown className="w-4 h-4 mr-1" />
-                      Expand
-                    </>
-                  )}
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-950 p-6 font-mono text-sm text-white min-h-[600px] max-h-[600px] overflow-hidden flex flex-col border-2 border-gray-600 dark:border-gray-500 shadow-lg">
-              <LogViewer log={log} showLog={showLog} />
-            </div>
           </div>
-        )}
+
+          {/* Right Pane - Terminal */}
+          <div className="space-y-4">
+            {/* UE Logs Window */}
+            {log && (
+              <div className="rounded-lg bg-gray-50 dark:bg-gray-900 shadow-lg border-2 border-gray-300 dark:border-gray-600">
+                <div className="p-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                      UE Log Output
+                    </h3>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href="/ue-log-guide"
+                        target="_blank"
+                        className="text-sm text-green-600 dark:text-green-400 hover:underline whitespace-nowrap"
+                      >
+                        What do these logs mean?
+                      </a>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShowLog(!showLog)}
+                        className="text-sm"
+                      >
+                        {showLog ? (
+                          <>
+                            <ChevronUp className="w-4 h-4 mr-1" />
+                            Collapse
+                          </>
+                        ) : (
+                          <>
+                            <ChevronDown className="w-4 h-4 mr-1" />
+                            Expand
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-950 p-6 font-mono text-sm text-white min-h-[600px] max-h-[600px] overflow-hidden flex flex-col border-2 border-gray-600 dark:border-gray-500 shadow-lg">
+                    <LogViewer log={log} showLog={showLog} />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
 
         {/* Secondary Content Grid - Ping and Download */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -614,6 +768,100 @@ export default function SharedCoreView() {
           </div>
         )}
       </div>
+
+      {/* Ping Internet Modal */}
+      {showPingModal && (
+        <div className="fixed inset-0 z-[999] flex items-start md:items-center justify-center p-4 bg-gradient-to-br from-slate-900/90 via-slate-800/90 to-slate-900/90 backdrop-blur-md transition-opacity">
+          <div className="relative group w-full max-w-4xl">
+            <div className="relative rounded-2xl bg-white/90 dark:bg-gray-900/85 backdrop-blur-xl shadow-2xl ring-1 ring-black/5 dark:ring-white/10 flex flex-col max-h-[90vh] overflow-hidden">
+              <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 px-6 py-4 bg-blue-600/90 text-white border-b border-white/10">
+                <h2 className="text-xl font-semibold tracking-wide">UE Ping</h2>
+                <input
+                  type="text"
+                  placeholder="Target (e.g. 8.8.8.8 or host)"
+                  value={pingTarget}
+                  onChange={(e) => setPingTarget(e.target.value)}
+                  className="flex-1 min-w-[160px] rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-xl placeholder:text-white/60 outline-none"
+                />
+                <input type="number" min={1} max={100} value={pingCount} onChange={(e) => setPingCount(Math.min(100, Math.max(1, Number(e.target.value) || 5)))} className="w-20 rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-xl outline-none" title="Count" />
+                <input type="text" value={pingInterface} onChange={(e) => setPingInterface(e.target.value)} className="w-28 rounded bg-white/20 focus:bg-white/30 px-2 py-1 text-xl outline-none" title="Interface" />
+                {!isPinging ? (
+                  <button onClick={startPing} disabled={!pingTarget} className="rounded bg-green-500/80 hover:bg-green-600 disabled:bg-green-800/50 px-3 py-1 text-xl font-semibold uppercase tracking-wide">Start</button>
+                ) : (
+                  <button onClick={stopPing} className="rounded bg-red-500/80 hover:bg-red-600 px-3 py-1.5 text-xl font-semibold uppercase tracking-wide">Stop</button>
+                )}
+                <button onClick={closePingModal} className="ml-auto rounded bg-white/20 hover:bg-white/30 px-3 py-1 text-xl font-semibold uppercase tracking-wide">Close</button>
+              </div>
+              <div className="flex-1 overflow-y-auto px-6 py-4 font-mono text-[20px] leading-relaxed bg-gradient-to-b from-transparent via-white/40 dark:via-gray-900/40 to-transparent text-gray-800 dark:text-gray-100 space-y-0.5 scrollbar-thin scrollbar-thumb-indigo-500/40 scrollbar-track-transparent">
+                {pingLines.length === 0 ? (
+                  <div className="italic text-gray-500 dark:text-gray-400">{isPinging ? 'Starting ping...' : 'Enter a target and start ping.'}</div>
+                ) : pingLines.map((l, i) => (
+                  <div key={i} className={`pl-2 pr-2 py-0.5 rounded ${l.toLowerCase().includes('error') ? 'text-red-600 dark:text-red-400' : l.includes('bytes from') ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-700 dark:text-gray-200'} ${i % 2 === 0 ? 'bg-white/40 dark:bg-white/5' : 'bg-white/20 dark:bg-white/0'}`}>{l}</div>
+                ))}
+              </div>
+              <div className="flex items-center gap-4 px-6 py-2 border-t border-white/10 text-[15px] uppercase tracking-wide text-gray-600 dark:text-gray-400 bg-white/50 dark:bg-gray-900/60 backdrop-blur">
+                <span>{isPinging ? 'Ping Running' : 'Idle'}</span>
+                {pingExitCode !== null && <span className="font-mono">Exit: {pingExitCode}</span>}
+                <span className="ml-auto font-mono text-gray-500 dark:text-gray-500">Lines: {pingLines.length}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Download Modal */}
+      {showDownloadModal && (
+        <div className="fixed inset-0 z-[999] flex items-start md:items-center justify-center p-4 bg-gradient-to-br from-slate-900/90 via-slate-800/90 to-slate-900/90 backdrop-blur-md transition-opacity">
+          <div className="relative group w-full max-w-4xl">
+            <div className="relative rounded-2xl bg-white/90 dark:bg-gray-900/85 backdrop-blur-xl shadow-2xl ring-1 ring-black/5 dark:ring-white/10 flex flex-col max-h-[90vh] overflow-hidden">
+              <div className="sticky top-0 z-10 px-6 py-4 bg-purple-600/90 text-white border-b border-white/10">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-semibold tracking-wide">Download File via 5G</h2>
+                  <div className="flex items-center gap-2">
+                    {!isDownloading ? (
+                      <button onClick={startDownload} disabled={!selectedFile} className="rounded bg-green-500/80 hover:bg-green-600 disabled:bg-green-800/50 px-3 py-1 text-xl font-semibold uppercase tracking-wide">Start</button>
+                    ) : (
+                      <button onClick={stopDownload} className="rounded bg-red-500/80 hover:bg-red-600 px-3 py-1.5 text-xl font-semibold uppercase tracking-wide">Stop</button>
+                    )}
+                    <button onClick={closeDownloadModal} className="rounded bg-white/20 hover:bg-white/30 px-3 py-1 text-xl font-semibold uppercase tracking-wide">Close</button>
+                  </div>
+                </div>
+                
+                {/* File Selection Buttons */}
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  {downloadFiles.map(file => (
+                    <button
+                      key={file.id}
+                      onClick={() => setSelectedFile(file.id)}
+                      className={`p-4 rounded-lg border-2 transition-all text-left ${
+                        selectedFile === file.id
+                          ? 'border-white bg-white/20 text-white'
+                          : 'border-white/30 bg-white/10 text-white/80 hover:bg-white/15 hover:border-white/50'
+                      }`}
+                    >
+                      <div className="font-semibold text-sm mb-1">{file.name}</div>
+                      <div className="text-xs text-white/70">{file.size}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex-1 overflow-y-auto px-6 py-4 font-mono text-[20px] leading-relaxed bg-gradient-to-b from-transparent via-white/40 dark:via-gray-900/40 to-transparent text-gray-800 dark:text-gray-100 space-y-0.5 scrollbar-thin scrollbar-thumb-indigo-500/40 scrollbar-track-transparent">
+                {downloadLines.length === 0 ? (
+                  <div className="italic text-gray-500 dark:text-gray-400">{isDownloading ? 'Starting download...' : 'Select a file and start download.'}</div>
+                ) : downloadLines.map((l, i) => (
+                  <div key={i} className={`pl-2 pr-2 py-0.5 rounded ${l.toLowerCase().includes('error') ? 'text-red-600 dark:text-red-400' : l.includes('Downloaded') || l.includes('100%') ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-700 dark:text-gray-200'} ${i % 2 === 0 ? 'bg-white/40 dark:bg-white/5' : 'bg-white/20 dark:bg-white/0'}`}>{l}</div>
+                ))}
+              </div>
+              <div className="flex items-center gap-4 px-6 py-2 border-t border-white/10 text-[15px] uppercase tracking-wide text-gray-600 dark:text-gray-400 bg-white/50 dark:bg-gray-900/60 backdrop-blur">
+                <span>{isDownloading ? 'Download Running' : 'Idle'}</span>
+                {downloadExitCode !== null && <span className="font-mono">Exit: {downloadExitCode}</span>}
+                <span className="ml-auto font-mono text-gray-500 dark:text-gray-500">Lines: {downloadLines.length}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       </div>
     </DashboardLayout>
   );
