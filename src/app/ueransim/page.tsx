@@ -546,7 +546,7 @@ export default function UERANSIMPage() {
               </div>
             </div>
             {/* UE */}
-            <div className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm border border-gray-200/50 dark:border-gray-700/50">
+            <div className="rounded-lg bg-gray-50 dark:bg-gray-900 p-4 shadow-lg border-2 border-gray-300 dark:border-gray-600">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-xl font-semibold text-gray-900 dark:text-white">UE</h3>
                 {ueStatus === "running" && (
