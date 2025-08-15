@@ -25,7 +25,7 @@ export default function RANConfigPage() {
 
   return (
     <DashboardLayout>
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-stroke dark:border-stroke-dark p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
         <div className="space-y-6">
           {/* Header */}
           <div className="bg-gradient-to-r from-primary to-blue-600 rounded-lg p-8 text-white">
