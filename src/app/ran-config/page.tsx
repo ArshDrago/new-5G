@@ -28,7 +28,7 @@ export default function RANConfigPage() {
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
         <div className="space-y-6">
           {/* Header */}
-          <div className="bg-gradient-to-r from-gray-700 to-gray-800 rounded-lg p-8 text-white">
+          <div className="bg-gradient-to-r from-primary to-blue-600 rounded-lg p-8 text-white">
             <div className="flex items-center gap-4 mb-4">
               <RadioIcon className="h-8 w-8" />
               <h1 className="text-3xl font-bold">RAN Configuration</h1>
