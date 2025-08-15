@@ -488,7 +488,7 @@ export default function UERANSIMPage() {
     <DashboardLayout>
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
         <div className="space-y-6">
-        <div className="bg-gradient-to-r from-gray-700 to-gray-800 rounded-lg p-6 text-white">
+        <div className="bg-gradient-to-r from-primary to-blue-600 rounded-lg p-6 text-white">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <h1 className="text-3xl font-bold text-white">OAI 5G Core</h1>
