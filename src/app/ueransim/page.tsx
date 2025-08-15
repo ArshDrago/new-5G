@@ -486,7 +486,7 @@ export default function UERANSIMPage() {
 
   return (
     <DashboardLayout>
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-stroke dark:border-stroke-dark p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
         <div className="space-y-6">
         <div className="bg-gradient-to-r from-primary to-blue-600 rounded-lg p-6 text-white">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -520,7 +520,7 @@ export default function UERANSIMPage() {
                   <>
                     <button onClick={stopCore} disabled={isCoreBusy} className="inline-flex items-center rounded-lg bg-red-600 hover:bg-red-700 disabled:bg-red-800/50 px-4 py-2 text-sm font-semibold text-white transition-all">Stop Core</button>
                     <button onClick={checkCoreNfHealth} disabled={isCheckingHealth} className="inline-flex items-center rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-800/50 px-3 py-2 text-sm font-semibold text-white transition-all" title="Fetch per-NF health">{isCheckingHealth ? "Checking..." : "Check NF Health"}</button>
-                    <select value={nfLogTarget} onChange={(e) => setNfLogTarget(e.target.value)} className="ml-1 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm px-2 py-2 border border-gray-300 dark:border-gray-600" title="Select NF for logs">
+                    <select value={nfLogTarget} onChange={(e) => setNfLogTarget(e.target.value)} className="ml-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white text-sm px-2 py-2 border-2 border-gray-400 dark:border-gray-500" title="Select NF for logs">
                       {nfLogOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                     <button onClick={() => { setLogStreamNf(nfLogTarget); openLogModal('core'); }} className="inline-flex items-center rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm font-semibold text-white transition-all" title="View logs">View Logs</button>
