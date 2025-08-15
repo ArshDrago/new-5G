@@ -10,7 +10,7 @@ export function DashboardLayout({ children }: PropsWithChildren) {
     <div className="flex min-h-screen">
       <Sidebar />
 
-      <div className="w-full bg-gray-2 dark:bg-gray-900">
+      <div className="w-full bg-white dark:bg-gray-700">
         <Header />
 
         <main className="mx-auto w-full max-w-screen-2xl overflow-hidden p-4 md:p-6 2xl:p-10 relative">

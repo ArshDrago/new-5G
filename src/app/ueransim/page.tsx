@@ -486,7 +486,7 @@ export default function UERANSIMPage() {
 
   return (
     <DashboardLayout>
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-stroke dark:border-stroke-dark p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
         <div className="space-y-6">
         <div className="bg-gradient-to-r from-primary to-blue-600 rounded-lg p-6 text-white">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -511,7 +511,7 @@ export default function UERANSIMPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="space-y-4">
             {/* Core */}
-            <div className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm border border-gray-200/50 dark:border-gray-700/50">
+            <div className="rounded-lg bg-gray-50 dark:bg-gray-900 p-4 shadow-lg border-2 border-gray-300 dark:border-gray-600">
               <div className="flex items-center justify-between mb-3"><h3 className="text-xl font-semibold text-gray-900 dark:text-white">5G Core</h3><StatusBadge status={coreStatus} /></div>
               <div className="flex gap-2 items-center flex-wrap">
                 {coreStatus !== "running" ? (
@@ -520,7 +520,7 @@ export default function UERANSIMPage() {
                   <>
                     <button onClick={stopCore} disabled={isCoreBusy} className="inline-flex items-center rounded-lg bg-red-600 hover:bg-red-700 disabled:bg-red-800/50 px-4 py-2 text-sm font-semibold text-white transition-all">Stop Core</button>
                     <button onClick={checkCoreNfHealth} disabled={isCheckingHealth} className="inline-flex items-center rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-800/50 px-3 py-2 text-sm font-semibold text-white transition-all" title="Fetch per-NF health">{isCheckingHealth ? "Checking..." : "Check NF Health"}</button>
-                    <select value={nfLogTarget} onChange={(e) => setNfLogTarget(e.target.value)} className="ml-1 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm px-2 py-2 border border-gray-300 dark:border-gray-600" title="Select NF for logs">
+                    <select value={nfLogTarget} onChange={(e) => setNfLogTarget(e.target.value)} className="ml-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white text-sm px-2 py-2 border-2 border-gray-400 dark:border-gray-500" title="Select NF for logs">
                       {nfLogOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                     <button onClick={() => { setLogStreamNf(nfLogTarget); openLogModal('core'); }} className="inline-flex items-center rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm font-semibold text-white transition-all" title="View logs">View Logs</button>
@@ -532,7 +532,7 @@ export default function UERANSIMPage() {
               </div>
             </div>
             {/* gNodeB */}
-            <div className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm border border-gray-200/50 dark:border-gray-700/50">
+            <div className="rounded-lg bg-gray-50 dark:bg-gray-900 p-4 shadow-lg border-2 border-gray-300 dark:border-gray-600">
               <div className="flex items-center justify-between mb-3"><h3 className="text-xl font-semibold text-gray-900 dark:text-white">gNodeB</h3><StatusBadge status={gnbStatus} /></div>
               <div className="flex gap-2 items-center">
                 {gnbStatus !== "running" ? (
@@ -546,7 +546,7 @@ export default function UERANSIMPage() {
               </div>
             </div>
             {/* UE */}
-            <div className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm border border-gray-200/50 dark:border-gray-700/50">
+            <div className="rounded-lg bg-gray-50 dark:bg-gray-900 p-4 shadow-lg border-2 border-gray-300 dark:border-gray-600">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-xl font-semibold text-gray-900 dark:text-white">UE</h3>
                 {ueStatus === "running" && (
@@ -589,7 +589,7 @@ export default function UERANSIMPage() {
           </div>
           {/* System Logs */}
           <div className="space-y-4">
-            <div className="rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[487px] max-h-[487px] overflow-hidden flex flex-col">
+            <div className="rounded-lg bg-gray-900 dark:bg-gray-950 p-6 font-mono text-sm text-white min-h-[600px] max-h-[600px] overflow-hidden flex flex-col border-2 border-gray-600 dark:border-gray-500 shadow-lg">
               <div className="mb-3 flex items-center justify-between"><span className="text-lg font-semibold">System Logs</span><button onClick={() => setLogs([])} className="text-sm text-gray-400 hover:text-gray-200">Clear Logs</button></div>
               <div ref={logsRef} className="flex-1 overflow-y-auto space-y-1">
                 {logs.length === 0 ? <div className="text-gray-400 italic">No logs yet. Start the core or run actions to see events.</div> : logs.map((log, i) => (
@@ -611,7 +611,7 @@ export default function UERANSIMPage() {
                   const healthLabel = info ? (healthy ? "Healthy" : healthRaw ? String(healthRaw) : "Unknown") : "Unknown";
                   const ips: string[] = Array.isArray(ipInfo?.ips) ? ipInfo.ips.filter(Boolean) : [];
                   return (
-                    <div key={nf.key} className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm">
+                    <div key={nf.key} className="rounded-lg bg-gray-50 dark:bg-gray-900 p-4 shadow-lg border-2 border-gray-300 dark:border-gray-600">
                       <div className="flex items-start justify-between gap-3">
                         <h4 className="text-xl font-semibold text-gray-900 dark:text-white leading-tight mt-1">{nf.key}</h4>
                         <div className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${info || ipInfo ? "bg-gray-600 text-white" : "bg-yellow-600 text-white"}`}>

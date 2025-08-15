@@ -25,7 +25,7 @@ export default function RANConfigPage() {
 
   return (
     <DashboardLayout>
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-stroke dark:border-stroke-dark p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
         <div className="space-y-6">
           {/* Header */}
           <div className="bg-gradient-to-r from-primary to-blue-600 rounded-lg p-8 text-white">
@@ -46,7 +46,7 @@ export default function RANConfigPage() {
                 className={`border-2 rounded-lg p-6 cursor-pointer transition-all ${
                   selectedRAN === "ueransim"
                     ? "border-primary bg-primary/5"
-                    : "border-gray-200 dark:border-gray-700 hover:border-primary/50"
+                    : "bg-gray-50 dark:bg-gray-900 border-gray-300 dark:border-gray-600 hover:border-primary/50"
                 }`}
                 onClick={() => handleRANSelect("ueransim")}
               >
@@ -96,7 +96,7 @@ export default function RANConfigPage() {
                     </ul>
                   </div>
 
-                  <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+                  <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
                     <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
                       How to Use:
                     </h4>
@@ -125,7 +125,7 @@ export default function RANConfigPage() {
                 className={`border-2 rounded-lg p-6 cursor-pointer transition-all ${
                   selectedRAN === "rfsim"
                     ? "border-primary bg-primary/5"
-                    : "border-gray-200 dark:border-gray-700 hover:border-primary/50"
+                    : "bg-gray-50 dark:bg-gray-900 border-gray-300 dark:border-gray-600 hover:border-primary/50"
                 }`}
                 onClick={() => handleRANSelect("rfsim")}
               >
@@ -175,7 +175,7 @@ export default function RANConfigPage() {
                     </ul>
                   </div>
 
-                  <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+                  <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
                     <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
                       How to Use:
                     </h4>

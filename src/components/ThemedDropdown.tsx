@@ -31,7 +31,7 @@ export default function ThemedDropdown({
           <Listbox.Label className="text-base font-medium text-foreground">{label}</Listbox.Label>
 
           {/* Trigger Button */}
-          <Listbox.Button className="relative w-full mt-2 cursor-default rounded-md bg-muted py-3 pl-5 pr-12 text-left shadow-sm border border-border text-lg text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+          <Listbox.Button className="relative w-full mt-2 cursor-default rounded-md bg-gray-50 dark:bg-gray-900 py-3 pl-5 pr-12 text-left shadow-lg border-2 border-gray-300 dark:border-gray-600 text-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
             <span className="block truncate">{selectedOption.label}</span>
             <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
               <ChevronsDownIcon className="h-5 w-5 text-muted-foreground" />
@@ -40,7 +40,7 @@ export default function ThemedDropdown({
 
           {/* Dropdown Options - Themed Background */}
           <Listbox.Options
-            className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none bg-white dark:bg-surface-dark text-foreground text-xl dark:text-white dark:ring-gray-700"
+            className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md shadow-lg focus:outline-none bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-xl border-2 border-gray-300 dark:border-gray-600"
           >
             {options.map((option) => (
               <Listbox.Option
@@ -48,7 +48,7 @@ export default function ThemedDropdown({
                 value={option.value}
                 className={({ active }) =>
                   `relative cursor-default select-none py-3 pl-12 pr-4 transition-colors duration-150 ease-in-out ${
-                    active ? "bg-accent text-accent-foreground" : "bg-transparent"
+                    active ? "bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white" : "bg-transparent"
                   }`
                 }
               >

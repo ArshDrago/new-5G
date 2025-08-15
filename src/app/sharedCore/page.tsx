@@ -222,7 +222,7 @@ export default function SharedCoreView() {
 
   return (
     <DashboardLayout>
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-stroke dark:border-stroke-dark p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
         <div className="space-y-6">
         {/* Header */}
         <div className="bg-gradient-to-r from-primary to-blue-600 rounded-lg p-6 text-white">
@@ -322,7 +322,7 @@ export default function SharedCoreView() {
         </div>
 
         {/* UE Configuration Card */}
-        <Card className="bg-white dark:bg-gray-800 shadow-sm">
+        <Card className="bg-gray-50 dark:bg-gray-900 shadow-lg border-2 border-gray-300 dark:border-gray-600">
           <CardContent className="p-6 space-y-6">
             {/* UE Status Information */}
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -420,49 +420,50 @@ export default function SharedCoreView() {
           </CardContent>
         </Card>
 
-        {/* Main Content Grid - Logs */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* UE Logs Window */}
-          {log && (
-            <div className="flex flex-col">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                  UE Log Output
-                </h2>
-                <div className="flex items-center gap-2">
-                  <a
-                    href="/ue-log-guide"
-                    target="_blank"
-                    className="text-sm text-green-600 hover:underline whitespace-nowrap"
-                  >
-                    What do these logs mean?
-                  </a>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowLog(!showLog)}
-                    className="text-sm"
-                  >
-                    {showLog ? (
-                      <>
-                        <ChevronUp className="w-4 h-4 mr-1" />
-                        Collapse
-                      </>
-                    ) : (
-                      <>
-                        <ChevronDown className="w-4 h-4 mr-1" />
-                        Expand
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-
-              <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[500px] max-h-[500px] overflow-hidden flex flex-col">
-                <LogViewer log={log} showLog={showLog} />
+        {/* UE Logs Window - Full Width */}
+        {log && (
+          <div className="flex flex-col">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                UE Log Output
+              </h2>
+              <div className="flex items-center gap-2">
+                <a
+                  href="/ue-log-guide"
+                  target="_blank"
+                  className="text-sm text-green-600 dark:text-green-400 hover:underline whitespace-nowrap"
+                >
+                  What do these logs mean?
+                </a>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowLog(!showLog)}
+                  className="text-sm"
+                >
+                  {showLog ? (
+                    <>
+                      <ChevronUp className="w-4 h-4 mr-1" />
+                      Collapse
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-4 h-4 mr-1" />
+                      Expand
+                    </>
+                  )}
+                </Button>
               </div>
             </div>
-          )}
+
+            <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-950 p-6 font-mono text-sm text-white min-h-[600px] max-h-[600px] overflow-hidden flex flex-col border-2 border-gray-600 dark:border-gray-500 shadow-lg">
+              <LogViewer log={log} showLog={showLog} />
+            </div>
+          </div>
+        )}
+
+        {/* Secondary Content Grid - Ping and Download */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           {/* Ping Results Window */}
           {pingLog && (
@@ -491,11 +492,11 @@ export default function SharedCoreView() {
                 </Button>
               </div>
 
-              <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[500px] max-h-[500px] overflow-hidden flex flex-col">
+              <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-950 p-6 font-mono text-sm text-white min-h-[400px] max-h-[400px] overflow-hidden flex flex-col border-2 border-gray-600 dark:border-gray-500 shadow-lg">
                 {showPing && (
                   <div
                     ref={pingLogRef}
-                    className="flex-1 overflow-y-auto text-gray-300"
+                    className="flex-1 overflow-y-auto text-gray-200 dark:text-gray-100"
                   >
                     {pingLog}
                   </div>
@@ -506,7 +507,7 @@ export default function SharedCoreView() {
 
           {/* Download File Log Window */}
           {downloadLog && (
-            <div className="flex flex-col lg:col-span-2">
+            <div className="flex flex-col">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                   Download File Logs
@@ -531,7 +532,7 @@ export default function SharedCoreView() {
                 </Button>
               </div>
 
-              <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[500px] max-h-[500px] overflow-hidden flex flex-col">
+              <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-950 p-6 font-mono text-sm text-white min-h-[400px] max-h-[400px] overflow-hidden flex flex-col border-2 border-gray-600 dark:border-gray-500 shadow-lg">
                 {showDownloadLog && (
                   <div
                     ref={downloadLogRef}
@@ -596,7 +597,7 @@ export default function SharedCoreView() {
               ].map((nf) => (
                 <div
                   key={nf.name}
-                  className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm"
+                  className="rounded-lg bg-gray-50 dark:bg-gray-900 p-4 shadow-lg border-2 border-gray-300 dark:border-gray-600"
                 >
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="font-semibold text-gray-900 dark:text-white">
