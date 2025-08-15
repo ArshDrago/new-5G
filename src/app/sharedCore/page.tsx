@@ -222,7 +222,7 @@ export default function SharedCoreView() {
 
   return (
     <DashboardLayout>
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-stroke dark:border-stroke-dark p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
         <div className="space-y-6">
         {/* Header */}
         <div className="bg-gradient-to-r from-primary to-blue-600 rounded-lg p-6 text-white">
@@ -322,7 +322,7 @@ export default function SharedCoreView() {
         </div>
 
         {/* UE Configuration Card */}
-        <Card className="bg-white dark:bg-gray-800 shadow-sm">
+        <Card className="bg-white dark:bg-gray-800 shadow-sm border border-gray-300 dark:border-gray-600">
           <CardContent className="p-6 space-y-6">
             {/* UE Status Information */}
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
