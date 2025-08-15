@@ -76,7 +76,7 @@ export const LogViewer: React.FC<LogViewerProps> = ({ log, showLog }) => {
   return (
     <div
       ref={logRef}
-      className="p-4 h-64 overflow-auto text-lg whitespace-pre-wrap font-mono bg-gray-900 dark:bg-gray-800 rounded-md border border-gray-700 dark:border-gray-600 text-white"
+      className="flex-1 h-full overflow-auto text-sm whitespace-pre-wrap font-mono bg-transparent text-white"
     >
       {log
         .split(/\r?\n/)
