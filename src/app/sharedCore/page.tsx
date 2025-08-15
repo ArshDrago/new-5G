@@ -531,7 +531,7 @@ export default function SharedCoreView() {
                 </Button>
               </div>
 
-              <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[500px] max-h-[500px] overflow-hidden flex flex-col">
+              <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[500px] max-h-[500px] overflow-hidden flex flex-col border border-gray-700 dark:border-gray-600">
                 {showDownloadLog && (
                   <div
                     ref={downloadLogRef}
