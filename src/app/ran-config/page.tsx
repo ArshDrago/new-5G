@@ -125,7 +125,7 @@ export default function RANConfigPage() {
                 className={`border-2 rounded-lg p-6 cursor-pointer transition-all ${
                   selectedRAN === "rfsim"
                     ? "border-primary bg-primary/5"
-                    : "border-gray-300 dark:border-gray-600 hover:border-primary/50"
+                    : "bg-gray-50 dark:bg-gray-900 border-gray-300 dark:border-gray-600 hover:border-primary/50"
                 }`}
                 onClick={() => handleRANSelect("rfsim")}
               >
