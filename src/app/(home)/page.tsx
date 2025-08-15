@@ -152,44 +152,51 @@ export default function HomePage() {
         <div className="relative z-10 text-center px-6 max-w-6xl mx-auto">
           <div className="mb-8">
             <h1 className="text-6xl md:text-8xl lg:text-9xl font-bold leading-tight">
-              <span className="block text-white mb-4">Build, slice &</span>
+              <span className="block text-white mb-4">5G</span>
               <span className="block">
-                <span className="text-white">explore </span>
                 <span className="bg-gradient-to-r from-blue-400 via-cyan-400 to-blue-600 bg-clip-text text-transparent animate-pulse">
-                  5G SA
+                  Network
                 </span>
               </span>
+              <span className="block text-white text-4xl md:text-5xl lg:text-6xl mt-4">Simulator</span>
             </h1>
           </div>
 
-          <p className="text-2xl md:text-3xl text-blue-200 mb-8 font-light">
-            No radio hardware required.
+          <p className="text-xl md:text-2xl text-blue-200 mb-6 font-light">
+            Experience 5G technology through hands-on simulation
           </p>
 
           <p className="text-lg md:text-xl text-gray-300 mb-12 max-w-4xl mx-auto leading-relaxed">
-            Spin up a cloud-native 5G Core, emulate a gNodeB and UEs with UERANSIM or RFsim,
-            and witness next-generation networking in action—all on your device.
+            Build, test, and explore 5G networks in a simulated environment
           </p>
 
-          <Link
-            href="/setup"
-            className="inline-flex items-center gap-3 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-12 py-6 rounded-full font-semibold text-xl transition-all duration-300 transform hover:scale-105 shadow-2xl hover:shadow-blue-500/25"
-          >
-            <PlayIcon className="w-6 h-6" />
-            Start Your 5G Lab
-            <ArrowRightIcon className="w-6 h-6" />
-          </Link>
-
-          <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
-            <div className="w-6 h-10 border-2 border-white/30 rounded-full flex justify-center">
-              <div className="w-1 h-3 bg-white/60 rounded-full mt-2 animate-pulse"></div>
-            </div>
+          <div className="flex flex-col items-center space-y-4">
+            <Link
+              href="/setup"
+              className="inline-flex items-center gap-3 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-12 py-6 rounded-full font-semibold text-xl transition-all duration-300 transform hover:scale-105 shadow-2xl hover:shadow-blue-500/25"
+            >
+              <PlayIcon className="w-6 h-6" />
+              Start the 5G Lab
+              <ArrowRightIcon className="w-6 h-6" />
+            </Link>
+            
+            <button
+              onClick={() => {
+                document.getElementById('learn-section')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-2 bg-transparent border-2 border-blue-400 text-blue-400 hover:bg-blue-400 hover:text-white px-8 py-3 rounded-full font-medium transition-all duration-300"
+            >
+              Learn About 5G
+              <ChevronDownIcon className="w-5 h-5" />
+            </button>
+            
+            <p className="text-sm text-gray-400 mt-2">No installation required • 5 minute setup</p>
           </div>
         </div>
       </section>
 
       {/* What is 5G and Global Shift */}
-      <section className="page-snap py-20 bg-gradient-to-br from-indigo-50 via-white to-blue-50 dark:from-gray-800 dark:via-gray-900 dark:to-blue-900">
+      <section id="learn-section" className="page-snap py-20 bg-gradient-to-br from-indigo-50 via-white to-blue-50 dark:from-gray-800 dark:via-gray-900 dark:to-blue-900">
         <div className="container mx-auto px-6">
           <div className="text-center mb-16">
             <h2 className="text-5xl md:text-6xl font-bold text-gray-900 dark:text-white mb-8">

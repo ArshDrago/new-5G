@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import ThemedDropdown from "@/components/ThemedDropdown";
 import { DashboardLayout } from "@/components/Layouts/DashboardLayout";
+import { TermTooltip } from "@/components/ui/TermTooltip";
 
 export default function UERANSIMPage() {
   const [coreStatus, setCoreStatus] = useState<
@@ -512,7 +513,7 @@ export default function UERANSIMPage() {
           <div className="space-y-4">
             {/* Core */}
             <div className="rounded-lg bg-gray-50 dark:bg-gray-900 p-4 shadow-lg border-2 border-gray-300 dark:border-gray-600">
-              <div className="flex items-center justify-between mb-3"><h3 className="text-xl font-semibold text-gray-900 dark:text-white">5G Core</h3><StatusBadge status={coreStatus} /></div>
+              <div className="flex items-center justify-between mb-3"><h3 className="text-xl font-semibold text-gray-900 dark:text-white"><TermTooltip term="5G Core">5G Core</TermTooltip></h3><StatusBadge status={coreStatus} /></div>
               <div className="flex gap-2 items-center flex-wrap">
                 {coreStatus !== "running" ? (
                   <button onClick={startCore} disabled={isCoreBusy} className="inline-flex items-center rounded-lg bg-green-600 hover:bg-green-700 disabled:bg-green-800/50 px-4 py-2 text-sm font-semibold text-white transition-all">Start Core</button>

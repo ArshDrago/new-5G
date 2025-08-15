@@ -26,12 +26,43 @@ const LogLine: React.FC<LogLineProps> = ({ line }) => {
 
   const [, timestamp, modulePart, level, message] = match;
 
+  // Format timestamp to shorter format [10:55:36 PM]
+  const formatTimestamp = (timestamp: string) => {
+    try {
+      // Try to parse the timestamp and reformat it
+      const date = new Date(timestamp);
+      if (!isNaN(date.getTime())) {
+        return date.toLocaleTimeString('en-US', { 
+          hour12: true, 
+          hour: 'numeric', 
+          minute: '2-digit',
+          second: '2-digit'
+        });
+      }
+      // If parsing fails, try to extract time from existing format
+      const timeMatch = timestamp.match(/(\d{1,2}):(\d{2}):(\d{2})/);
+      if (timeMatch) {
+        const [, hour, minute, second] = timeMatch;
+        const hourNum = parseInt(hour);
+        const ampm = hourNum >= 12 ? 'PM' : 'AM';
+        const displayHour = hourNum === 0 ? 12 : hourNum > 12 ? hourNum - 12 : hourNum;
+        return `${displayHour}:${minute}:${second} ${ampm}`;
+      }
+      // Fallback to original timestamp
+      return timestamp;
+    } catch {
+      return timestamp;
+    }
+  };
+
+  const shortTimestamp = formatTimestamp(timestamp);
+
   // Split message by square-bracketed sections so you can color bracketed parts
   const messageParts = message.split(/(\[.*?\])/g);
 
   return (
     <div className="whitespace-pre-wrap">
-      <b className="text-gray-500 dark:text-gray-400 select-text">[{timestamp}]</b>
+      <b className="text-gray-500 dark:text-gray-400 select-text">[{shortTimestamp}]</b>
       <b className="text-blue-500 dark:text-blue-400 select-text"> [{modulePart}]</b>
       <b
         className={`select-text ${

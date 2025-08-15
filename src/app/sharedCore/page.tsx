@@ -11,6 +11,7 @@ import ThemedDropdown from "@/components/ThemedDropdown";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useMemo } from "react";
 import { DashboardLayout } from "@/components/Layouts/DashboardLayout";
+import { TermTooltip } from "@/components/ui/TermTooltip";
 
 export default function SharedCoreView() {
   const [ueStatus, setUeStatus] = useState<"idle" | "starting" | "started" | "error">("idle");
@@ -381,11 +382,11 @@ export default function SharedCoreView() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold text-white">
-                Shared: gNB + 5G Core
+                Shared: <TermTooltip term="gNB">gNB</TermTooltip> + <TermTooltip term="5G Core">5G Core</TermTooltip>
               </h1>
-              <p className="text-blue-100 mt-2">
-                Shared testbed with common 5G infrastructure
-              </p>
+              <div className="text-blue-100 mt-2">
+                Shared testbed with common <TermTooltip term="5G Core">5G infrastructure</TermTooltip>
+              </div>
             </div>
 
             <div className="flex items-center gap-4">
@@ -478,88 +479,98 @@ export default function SharedCoreView() {
           {/* Left Pane - Controls */}
           <div className="space-y-4">
             {/* UE Configuration */}
-            <div className="rounded-lg bg-gray-50 dark:bg-gray-900 p-6 shadow-lg border-2 border-gray-300 dark:border-gray-600">
-              <div className="space-y-6">
+            <div className="rounded-lg bg-gray-50 dark:bg-gray-900 p-4 shadow-lg border-2 border-gray-300 dark:border-gray-600">
+              <div className="space-y-4">
                 {/* UE Status Information */}
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div className="flex flex-col gap-3">
                   <div>
-                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white">UE - User Equipment</h3>
+                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white"><TermTooltip term="UE">UE</TermTooltip> - User Equipment</h3>
                     {supi && (
-                      <div className="mt-2">
-                        <h4 className="text-lg font-semibold text-green-600 dark:text-green-400">SUPI: {supi}</h4>
+                      <div className="mt-1">
+                        <h4 className="text-lg font-semibold text-green-600 dark:text-green-400"><TermTooltip term="SUPI">SUPI</TermTooltip>: {supi}</h4>
                       </div>
                     )}
                   </div>
-                  <div className="flex flex-col items-start">
-                    <div className="flex flex-wrap items-center justify-between gap-6 w-full mt-4">
-                      {/* UE IP & Tunnel Info */}
-                      <div className="flex flex-col space-y-1">
-                        {/* UE IP */}
-                        {ueIp && (
-                          <div className="text-lg text-gray-600 dark:text-gray-300">
-                            UE IP:{" "}
-                            <span className="font-mono font-semibold">{ueIp}</span>
-                          </div>
-                        )}
+                  
+                  {/* UE IP & Tunnel Info */}
+                  <div className="flex flex-wrap gap-4">
+                    {ueIp && (
+                      <div className="text-base text-gray-600 dark:text-gray-300">
+                        <TermTooltip term="UE">UE</TermTooltip> IP: <span className="font-mono font-semibold">{ueIp}</span>
                       </div>
-                      <div className="flex flex-col space-y-1">
-                        {/* Tunnel Interface */}
-                        {tunInterface && (
-                          <div className="text-lg text-gray-600 dark:text-gray-300">
-                            TUN:{" "}
-                            <span className="font-mono font-semibold">{tunInterface}</span>
-                          </div>
-                        )}
+                    )}
+                    {tunInterface && (
+                      <div className="text-base text-gray-600 dark:text-gray-300">
+                        <TermTooltip term="TUN">TUN</TermTooltip>: <span className="font-mono font-semibold">{tunInterface}</span>
                       </div>
-                    </div>
+                    )}
                   </div>
                 </div>
 
                 {/* DNN + Slice Selection */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <ThemedDropdown
-                    label="SST"
-                    selected={sst}
-                    onChange={setSst}
-                    options={[
-                      { value: "1", label: "1 — eMBB" },
-                      { value: "2", label: "2 — URLLC" },
-                      { value: "3", label: "3 — mMTC" },
-                    ]}
-                  />
-                  <ThemedDropdown
-                    label="SD"
-                    selected={sd}
-                    onChange={setSd}
-                    options={[
-                      { value: "16777215", label: "0xFFFFFF" },
-                    ]}
-                  />
-                  <ThemedDropdown
-                    label="DNN"
-                    selected={dnn}
-                    onChange={setDnn}
-                    options={dnnOptions}
-                  />
+                <div className="space-y-2">
+                  <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                    Network Slice Configuration: 
+                    <TermTooltip term="SST"> SST</TermTooltip>, 
+                    <TermTooltip term="SD"> SD</TermTooltip>, and 
+                    <TermTooltip term="DNN"> DNN</TermTooltip> settings
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <ThemedDropdown
+                      label="SST"
+                      selected={sst}
+                      onChange={setSst}
+                      options={[
+                        { value: "1", label: "1 — eMBB" },
+                        { value: "2", label: "2 — URLLC" },
+                        { value: "3", label: "3 — mMTC" },
+                      ]}
+                    />
+                    <ThemedDropdown
+                      label="SD"
+                      selected={sd}
+                      onChange={setSd}
+                      options={[
+                        { value: "16777215", label: "0xFFFFFF" },
+                      ]}
+                    />
+                    <ThemedDropdown
+                      label="DNN"
+                      selected={dnn}
+                      onChange={setDnn}
+                      options={dnnOptions}
+                    />
+                  </div>
                 </div>
 
                 {/* Button Controls */}
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-2">
                   <Button 
                     onClick={openPingModal} 
                     disabled={!userId}
-                    className="relative"
+                    className="relative text-sm"
+                    title="Test network connectivity to external servers"
                   >
                     <Globe2Icon className="w-4 h-4 mr-2" />
                     Ping Internet
                   </Button>
 
-                  <Button onClick={openDownloadModal} disabled={!userId}>
+                  <Button 
+                    onClick={openDownloadModal} 
+                    disabled={!userId} 
+                    className="text-sm"
+                    title="Download files to test 5G data transfer capabilities"
+                  >
                     <DownloadIcon className="w-4 h-4 mr-2" />
                     Download File via 5G
                   </Button>
 
-                  <Button onClick={viewPcap} disabled={!userId}>
+                  <Button 
+                    onClick={viewPcap} 
+                    disabled={!userId} 
+                    className="text-sm"
+                    title="View captured network packets for debugging"
+                  >
                     <FileSearchIcon className="w-4 h-4 mr-2" />
                     View Packet Capture
                   </Button>
@@ -570,49 +581,53 @@ export default function SharedCoreView() {
 
           {/* Right Pane - Terminal */}
           <div className="space-y-4">
-            {/* UE Logs Window */}
-            {log && (
-              <div className="rounded-lg bg-gray-50 dark:bg-gray-900 shadow-lg border-2 border-gray-300 dark:border-gray-600">
-                <div className="p-4 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                      UE Log Output
-                    </h3>
-                    <div className="flex items-center gap-2">
-                      <a
-                        href="/ue-log-guide"
-                        target="_blank"
-                        className="text-sm text-green-600 dark:text-green-400 hover:underline whitespace-nowrap"
-                      >
-                        What do these logs mean?
-                      </a>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setShowLog(!showLog)}
-                        className="text-sm"
-                      >
-                        {showLog ? (
-                          <>
-                            <ChevronUp className="w-4 h-4 mr-1" />
-                            Collapse
-                          </>
-                        ) : (
-                          <>
-                            <ChevronDown className="w-4 h-4 mr-1" />
-                            Expand
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-950 p-6 font-mono text-sm text-white min-h-[600px] max-h-[600px] overflow-hidden flex flex-col border-2 border-gray-600 dark:border-gray-500 shadow-lg">
-                    <LogViewer log={log} showLog={showLog} />
+            {/* UE Logs Window - Always Visible */}
+            <div className="rounded-lg bg-gray-50 dark:bg-gray-900 shadow-lg border-2 border-gray-300 dark:border-gray-600">
+              <div className="p-4">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                    <TermTooltip term="UE">UE</TermTooltip> Log Output
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href="/ue-log-guide"
+                      target="_blank"
+                      className="text-sm text-green-600 dark:text-green-400 hover:underline whitespace-nowrap"
+                    >
+                      What do these logs mean?
+                    </a>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowLog(!showLog)}
+                      className="text-sm"
+                    >
+                      {showLog ? (
+                        <>
+                          <ChevronUp className="w-4 h-4 mr-1" />
+                          Collapse
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="w-4 h-4 mr-1" />
+                          Expand
+                        </>
+                      )}
+                    </Button>
                   </div>
                 </div>
+
+                <div className="rounded-lg bg-gray-900 dark:bg-gray-950 p-4 font-mono text-sm text-white h-[400px] overflow-hidden flex flex-col border-2 border-gray-600 dark:border-gray-500 shadow-lg">
+                  {log && log.length > 0 ? (
+                    <LogViewer log={log} showLog={showLog} />
+                  ) : (
+                    <div className="flex items-center justify-center h-full text-gray-500 dark:text-gray-400 italic">
+                      No logs available. Start UE to see output.
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </div>
         </div>
 
