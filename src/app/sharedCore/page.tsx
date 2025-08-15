@@ -225,7 +225,7 @@ export default function SharedCoreView() {
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
         <div className="space-y-6">
         {/* Header */}
-        <div className="bg-gradient-to-r from-primary to-blue-600 rounded-lg p-6 text-white">
+        <div className="bg-gradient-to-r from-gray-700 to-gray-800 rounded-lg p-6 text-white">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold text-white">
