@@ -222,9 +222,10 @@ export default function SharedCoreView() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        {/* Header - Always Blue - Following UERANSIM Theme */}
-        <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg p-6 text-white">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-stroke dark:border-stroke-dark p-6">
+        <div className="space-y-6">
+        {/* Header */}
+        <div className="bg-gradient-to-r from-primary to-blue-600 rounded-lg p-6 text-white">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold text-white">
@@ -611,6 +612,7 @@ export default function SharedCoreView() {
             </div>
           </div>
         )}
+      </div>
       </div>
     </DashboardLayout>
   );

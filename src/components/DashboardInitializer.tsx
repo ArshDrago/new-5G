@@ -21,7 +21,7 @@ export function DashboardInitializer({
         }
         return prev + 2; // Slower progress for better UX
       });
-    }, 80); // More gradual animation
+    }, 60); // More gradual animation
 
     return () => clearInterval(interval);
   }, [onComplete]);

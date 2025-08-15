@@ -19,7 +19,7 @@ export function LoadingPage({ onComplete }: LoadingPageProps) {
         }
         return prev + 5; // Faster progress increment
       });
-    }, 50); // More frequent updates for smoother animation
+    }, 60); // More frequent updates for smoother animation
 
     return () => clearInterval(interval);
   }, [onComplete]);

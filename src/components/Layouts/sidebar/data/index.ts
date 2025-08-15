@@ -6,15 +6,15 @@ export const NAV_DATA: NavigationData = [
     label: "MAIN MENU",
     items: [
       {
-        title: "RAN Configuration",
-        url: "/ran-config",
-        icon: Icons.HomeIcon,
-        items: [],
-      },
-      {
         title: "Shared: gNB + 5G Core",
         url: "/sharedCore",
         icon: Icons.Calendar,
+        items: [],
+      },
+      {
+        title: "RAN Configuration",
+        url: "/ran-config",
+        icon: Icons.HomeIcon,
         items: [],
       },
       {

@@ -66,13 +66,13 @@ export default function SetupPage() {
           clearInterval(progressTimer);
           clearInterval(factTimer);
           setTimeout(() => {
-            router.push("/ran-config");
+            router.push("/sharedCore");
           }, 500);
           return 100;
         }
         return prev + 1;
       });
-    }, 80);
+    }, 30);
 
     return () => {
       clearInterval(factTimer);
