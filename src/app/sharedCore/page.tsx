@@ -491,11 +491,11 @@ export default function SharedCoreView() {
                 </Button>
               </div>
 
-              <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[500px] max-h-[500px] overflow-hidden flex flex-col">
+              <div className="flex-1 rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[500px] max-h-[500px] overflow-hidden flex flex-col border border-gray-700 dark:border-gray-600">
                 {showPing && (
                   <div
                     ref={pingLogRef}
-                    className="flex-1 overflow-y-auto text-gray-300"
+                    className="flex-1 overflow-y-auto text-gray-300 dark:text-gray-200"
                   >
                     {pingLog}
                   </div>
