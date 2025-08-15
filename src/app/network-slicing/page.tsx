@@ -92,7 +92,7 @@ export default function NetworkSlicingPage() {
           </div>
 
           {/* Network Slice Configuration Card */}
-          <Card className="bg-white dark:bg-gray-800 shadow-sm">
+          <Card className="bg-white dark:bg-gray-800 shadow-sm border border-gray-300 dark:border-gray-600">
             <CardContent className="p-6 space-y-6">
               <div>
                 <h4 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
