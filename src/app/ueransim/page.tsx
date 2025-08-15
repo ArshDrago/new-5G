@@ -589,7 +589,7 @@ export default function UERANSIMPage() {
           </div>
           {/* System Logs */}
           <div className="space-y-4">
-            <div className="rounded-lg bg-gray-900 dark:bg-gray-800 p-4 font-mono text-sm text-white min-h-[487px] max-h-[487px] overflow-hidden flex flex-col">
+            <div className="rounded-lg bg-gray-900 dark:bg-gray-950 p-6 font-mono text-sm text-white min-h-[600px] max-h-[600px] overflow-hidden flex flex-col border-2 border-gray-600 dark:border-gray-500 shadow-lg">
               <div className="mb-3 flex items-center justify-between"><span className="text-lg font-semibold">System Logs</span><button onClick={() => setLogs([])} className="text-sm text-gray-400 hover:text-gray-200">Clear Logs</button></div>
               <div ref={logsRef} className="flex-1 overflow-y-auto space-y-1">
                 {logs.length === 0 ? <div className="text-gray-400 italic">No logs yet. Start the core or run actions to see events.</div> : logs.map((log, i) => (
@@ -611,7 +611,7 @@ export default function UERANSIMPage() {
                   const healthLabel = info ? (healthy ? "Healthy" : healthRaw ? String(healthRaw) : "Unknown") : "Unknown";
                   const ips: string[] = Array.isArray(ipInfo?.ips) ? ipInfo.ips.filter(Boolean) : [];
                   return (
-                    <div key={nf.key} className="rounded-lg bg-white dark:bg-gray-800 p-4 shadow-sm">
+                    <div key={nf.key} className="rounded-lg bg-gray-50 dark:bg-gray-900 p-4 shadow-lg border-2 border-gray-300 dark:border-gray-600">
                       <div className="flex items-start justify-between gap-3">
                         <h4 className="text-xl font-semibold text-gray-900 dark:text-white leading-tight mt-1">{nf.key}</h4>
                         <div className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${info || ipInfo ? "bg-gray-600 text-white" : "bg-yellow-600 text-white"}`}>
