@@ -31,7 +31,7 @@ export default function ThemedDropdown({
           <Listbox.Label className="text-base font-medium text-foreground">{label}</Listbox.Label>
 
           {/* Trigger Button */}
-          <Listbox.Button className="relative w-full mt-2 cursor-default rounded-md bg-white dark:bg-gray-800 py-3 pl-5 pr-12 text-left shadow-sm border border-gray-300 dark:border-gray-600 text-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
+          <Listbox.Button className="relative w-full mt-2 cursor-default rounded-md bg-gray-50 dark:bg-gray-900 py-3 pl-5 pr-12 text-left shadow-lg border-2 border-gray-300 dark:border-gray-600 text-lg text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
             <span className="block truncate">{selectedOption.label}</span>
             <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
               <ChevronsDownIcon className="h-5 w-5 text-muted-foreground" />
@@ -40,7 +40,7 @@ export default function ThemedDropdown({
 
           {/* Dropdown Options - Themed Background */}
           <Listbox.Options
-            className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md shadow-lg ring-1 ring-gray-300 dark:ring-gray-600 focus:outline-none bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-xl border border-gray-300 dark:border-gray-600"
+            className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md shadow-lg focus:outline-none bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-xl border-2 border-gray-300 dark:border-gray-600"
           >
             {options.map((option) => (
               <Listbox.Option
