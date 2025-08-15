@@ -96,7 +96,7 @@ export default function RANConfigPage() {
                     </ul>
                   </div>
 
-                  <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+                  <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
                     <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
                       How to Use:
                     </h4>
