@@ -190,7 +190,7 @@ export default function HomePage() {
               <ChevronDownIcon className="w-5 h-5" />
             </button>
             
-            <p className="text-sm text-gray-400 mt-2">No installation required • 5 minute setup</p>
+            <p className="text-sm text-gray-400 mt-2">No installation required • 10 minute setup</p>
           </div>
         </div>
       </section>
